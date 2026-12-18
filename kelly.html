@@ -49,4 +49,5 @@ fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&
  .catch(()=>render(FALLBACK,false));
 document.getElementById('refresh').onclick=()=>location.reload();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+setInterval(()=>{const any=[...document.querySelectorAll('textarea')].some(b=>b.value.trim());if(!any&&!document.hidden)location.reload();},300000);/*fleet-auto-refresh*/
 </script></body></html>
