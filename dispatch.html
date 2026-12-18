@@ -23,25 +23,23 @@ button:disabled{opacity:.45;cursor:default}.hint{color:#5a6b5e;font-size:14px;ma
 <script>
 const DEFAULT_NAMES=['Richard Raynault','Cat Czabo','Christopher McGillvray','Neil Grayston','Kye Bateman','Conrad Hill',"Brendan O'Shaughnessy",'Sahil Sahil'];
 let names;try{names=JSON.parse(localStorage.getItem('dispatcher-names'))||DEFAULT_NAMES}catch(e){names=DEFAULT_NAMES}
+const EXEC='https://script.google.com/macros/s/AKfycbyp0p54cVZD0hgpcA6EjbjUVg4WB4UJNXr21b1__3Ugk22gD9oLc6yCEnUm2WZ7bFH7Dw/exec';function syncNames(action,name){fetch(EXEC,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,name})}).catch(()=>{})}
 function saveNames(){localStorage.setItem('dispatcher-names',JSON.stringify(names));renderNames()}
 function renderNames(){const sel=document.getElementById('by');const cur=sel.value;sel.innerHTML='<option value="">Choose…</option>'+names.map(n=>'<option>'+n.replace(/</g,'&lt;')+'</option>').join('');sel.value=cur;
  document.getElementById('names').innerHTML=names.map((n,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #e3eae3"><span>'+n.replace(/</g,'&lt;')+'</span><button type="button" data-del="'+i+'" style="margin:0;width:auto;padding:6px 12px;font-size:14px">Remove</button></div>').join('');
- document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{names.splice(+b.dataset.del,1);saveNames()});}
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const removed=names.splice(+b.dataset.del,1)[0];saveNames();syncNames('remove',removed)});}
 renderNames();
 fetch('https://docs.google.com/spreadsheets/d/1K7EKxgJ_nKQW4X-93wQYPrFQF_prGMfHqohatdDMNjU/gviz/tq?tqx=out:json&sheet=Dispatchers&headers=1').then(r=>r.text()).then(txt=>{const j=JSON.parse(txt.substring(txt.indexOf('{'),txt.lastIndexOf('}')+1));const live=j.table.rows.map(r=>r.c[0]&&r.c[0].v).filter(Boolean);if(live.length){names=live;localStorage.setItem('dispatcher-names',JSON.stringify(names));renderNames();}}).catch(()=>{});
 document.getElementById('editList').onclick=()=>document.getElementById('modal').style.display='block';
 document.getElementById('closeModal').onclick=()=>document.getElementById('modal').style.display='none';
-document.getElementById('addName').onclick=()=>{const v=document.getElementById('newName').value.trim();if(v&&!names.includes(v)){names.push(v);document.getElementById('newName').value='';saveNames()}};
+document.getElementById('addName').onclick=()=>{const v=document.getElementById('newName').value.trim();if(v&&!names.includes(v)){names.push(v);document.getElementById('newName').value='';saveNames();syncNames('add',v)}};
 </script><script>
 const ACTION='https://docs.google.com/forms/d/e/1FAIpQLScy6AlPeOGQZ1Z3nZcZ7dCv882ezoZue5n9w_lAgz8IQ7-XHA/formResponse';
 const ENTRY={unit:'entry.320989739',problem:'entry.1990460391',by:'entry.2083050444',status:'entry.2024121044',where:'entry.1878078003',date:'entry.1519089267'};
 document.getElementById('f').addEventListener('submit',async e=>{
  e.preventDefault();const btn=document.getElementById('submit');btn.disabled=true;btn.textContent='Sending…';
- const v=id=>document.getElementById(id).value.trim();const p=new URLSearchParams();
- p.set(ENTRY.unit,v('unit'));p.set(ENTRY.problem,v('problem'));p.set(ENTRY.by,v('by'));p.set(ENTRY.status,v('status'));
- if(v('where'))p.set(ENTRY.where,v('where'));
- p.set('fvv','1');p.set('partialResponse','[]');p.set('pageHistory','0');p.set('fbzx',String(Math.floor(Math.random()*9e18)));p.set('submissionTimestamp',String(Date.now()));
- try{await fetch(ACTION,{method:'POST',mode:'no-cors',body:p});
+ const v=id=>document.getElementById(id).value.trim();
+ try{await fetch(EXEC,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'newIssue',unit:v('unit'),problem:v('problem'),reportedBy:v('by'),vanStatus:v('status'),where:v('where')})});
   const done=document.getElementById('done');done.style.display='block';
   done.textContent='✅ Reported: unit '+v('unit')+' — '+v('problem')+'. It is on the mechanics\' list now.';
   e.target.reset();renderNames();setTimeout(()=>location.reload(),5000); }catch(err){alert('Could not send — check connection and try again.');}
