@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Report new issue — Fleet Maintenance</title><link rel="icon" href="icon.svg"><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f6f4;color:#1c2b21}
+header{background:#176b3a;color:#fff;padding:22px 18px}header div{max-width:680px;margin:auto}h1{margin:0;font-size:26px}header p{margin:6px 0 0;opacity:.9}
+main{max-width:680px;margin:auto;padding:18px}.card{background:#fff;border:1px solid #dfe7df;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+label{display:block;font-weight:650;margin:16px 0 6px}label:first-child{margin-top:0}
+input,select,textarea{width:100%;padding:12px;border:1.5px solid #c9d6c9;border-radius:10px;font:inherit;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid #176b3a;border-color:#176b3a}
+textarea{min-height:110px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+button{margin-top:22px;width:100%;padding:15px;border:2px solid #176b3a;border-radius:12px;background:#fff;color:#176b3a;font:inherit;font-weight:750;font-size:17px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}.hint{color:#5a6b5e;font-size:14px;margin-top:6px}
+#done{display:none;margin-top:16px;background:#e7f4ea;border:1px solid #176b3a;border-radius:10px;padding:14px;font-weight:650}
+</style></head><body>
+<header><div><h1>🚐 Report new issue</h1><p>DanFoss fleet maintenance — goes straight to the mechanics' open-items list.</p></div></header>
+<main><form class="card" id="f">
+<label for="unit">Unit number *</label><input id="unit" required placeholder="e.g. 540" autocomplete="off">
+<label for="problem">What's the problem? *</label><textarea id="problem" required placeholder="Plain English is fine — what happened, any warning lights, noises, leaks…"></textarea>
+<div class="row"><div><label for="by">Reported by *</label><select id="by" required><option value="">Choose…</option><option>Conrad Hill</option><option>Kelly Gray</option><option>Robert Potts</option><option>Kevin Patton</option><option>Neil Grayston</option><option>Richard Raynault</option><option>Other</option></select></div>
+<div><label for="status">Van status *</label><select id="status" required><option value="">Choose…</option><option>Good (can be used)</option><option>Soft sideline (minor, safety unaffected)</option><option>Sideline (grounded, do not use)</option><option>Unknown — confirm</option></select></div></div>
+<label for="where">Where is it now / sent to shop?</label><input id="where" placeholder="e.g. Ladysmith yard, Legacy, on route IT" autocomplete="off">
+<label for="date">Date reported</label><input id="date" type="date">
+<button id="submit" type="submit">Submit report</button>
+<div id="done"></div><p class="hint">Sideline = grounded, do not use. Soft sideline = minor issue, safety unaffected.</p>
+</form></main>
+<script>
+const ACTION='https://docs.google.com/forms/d/e/1FAIpQLScy6AlPeOGQZ1Z3nZcZ7dCv882ezoZue5n9w_lAgz8IQ7-XHA/formResponse';
+const ENTRY={unit:'entry.320989739',problem:'entry.1990460391',by:'entry.2083050444',status:'entry.2024121044',where:'entry.1878078003',date:'entry.1519089267'};
+document.getElementById('date').value=new Date().toLocaleDateString('en-CA');
+document.getElementById('f').addEventListener('submit',async e=>{
+ e.preventDefault();const btn=document.getElementById('submit');btn.disabled=true;btn.textContent='Sending…';
+ const v=id=>document.getElementById(id).value.trim();const p=new URLSearchParams();
+ p.set(ENTRY.unit,v('unit'));p.set(ENTRY.problem,v('problem'));p.set(ENTRY.by,v('by'));p.set(ENTRY.status,v('status'));
+ if(v('where'))p.set(ENTRY.where,v('where'));
+ if(v('date')){const[y,m,d]=v('date').split('-');p.set(ENTRY.date+'_year',y);p.set(ENTRY.date+'_month',m);p.set(ENTRY.date+'_day',d);}
+ try{await fetch(ACTION,{method:'POST',mode:'no-cors',body:p});
+  const done=document.getElementById('done');done.style.display='block';
+  done.textContent='✅ Reported: unit '+v('unit')+' — '+v('problem')+'. It is on the mechanics\' list now.';
+  e.target.reset();document.getElementById('date').value=new Date().toLocaleDateString('en-CA');
+ }catch(err){alert('Could not send — check connection and try again.');}
+ btn.disabled=false;btn.textContent='Submit report';
+});
+</script></body></html>
