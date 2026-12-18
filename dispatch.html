@@ -39,7 +39,7 @@ const ENTRY={unit:'entry.320989739',problem:'entry.1990460391',by:'entry.2083050
 document.getElementById('f').addEventListener('submit',async e=>{
  e.preventDefault();const btn=document.getElementById('submit');btn.disabled=true;btn.textContent='Sending…';
  const v=id=>document.getElementById(id).value.trim();
- try{await fetch(EXEC,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'newIssue',unit:v('unit'),problem:v('problem'),reportedBy:v('by'),vanStatus:v('status'),where:v('where')})});
+ try{await fetch(EXEC,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'newIssue',unit:v('unit'),problem:v('problem'),reporter:v('by'),vanStatus:v('status'),where:v('where')})});
   const done=document.getElementById('done');done.style.display='block';
   done.textContent='✅ Reported: unit '+v('unit')+' — '+v('problem')+'. It is on the mechanics\' list now.';
   e.target.reset();renderNames();setTimeout(()=>location.reload(),5000); }catch(err){alert('Could not send — check connection and try again.');}
