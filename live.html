@@ -40,8 +40,8 @@ function bind(){
    if(ok){sent++;b.value=''}else failed++;
   }
   localStorage.removeItem(KEY);update();
-  const d=document.getElementById('done');d.style.display='block';d.textContent='Sent '+sent+' update'+(sent===1?'':'s')+(failed?(' · '+failed+' failed, please retry'):'')+'. Jett will apply it and confirm what was recorded.';
-  btn.textContent='Submit '+changed().length+'/'+boxes.length;window.scrollTo({top:0,behavior:'smooth'});
+  const d=document.getElementById('done');d.style.display='block';d.textContent='Sent '+sent+' update'+(sent===1?'':'s')+(failed?(' · '+failed+' failed, please retry'):'')+'. Refreshing…';
+  btn.textContent='Submit '+changed().length+'/'+boxes.length;window.scrollTo({top:0,behavior:'smooth'});if(!failed)setTimeout(()=>location.reload(),2500);
  };
 }
 fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&sheet='+encodeURIComponent('Open Issues')+'&headers=1')
