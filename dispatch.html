@@ -14,28 +14,36 @@ button:disabled{opacity:.45;cursor:default}.hint{color:#5a6b5e;font-size:14px;ma
 <main><form class="card" id="f">
 <label for="unit">Unit number *</label><input id="unit" required placeholder="e.g. 540" autocomplete="off">
 <label for="problem">What's the problem? *</label><textarea id="problem" required placeholder="Plain English is fine — what happened, any warning lights, noises, leaks…"></textarea>
-<div class="row"><div><label for="by">Reported by *</label><select id="by" required><option value="">Choose…</option><option>Conrad Hill</option><option>Kelly Gray</option><option>Robert Potts</option><option>Kevin Patton</option><option>Neil Grayston</option><option>Richard Raynault</option><option>Other</option></select></div>
+<div class="row"><div><label for="by">Reported by *</label><select id="by" required></select><button type="button" id="editList" style="margin-top:8px;padding:8px;font-size:14px">Edit List…</button></div>
 <div><label for="status">Van status *</label><select id="status" required><option value="">Choose…</option><option>Good (can be used)</option><option>Soft sideline (minor, safety unaffected)</option><option>Sideline (grounded, do not use)</option><option>Unknown — confirm</option></select></div></div>
 <label for="where">Where is it now / sent to shop?</label><input id="where" placeholder="e.g. Ladysmith yard, Legacy, on route IT" autocomplete="off">
-<label for="date">Date reported</label><input id="date" type="date">
 <button id="submit" type="submit">Submit report</button>
 <div id="done"></div><p class="hint">Sideline = grounded, do not use. Soft sideline = minor issue, safety unaffected.</p>
-</form></main>
+</form></main><div id="modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10"><div style="background:#fff;max-width:440px;margin:8vh auto;border-radius:14px;padding:20px;max-height:80vh;overflow:auto"><h2 style="margin-top:0">Dispatcher names</h2><div id="names"></div><div style="display:flex;gap:8px;margin-top:14px"><input id="newName" placeholder="Add name"><button type="button" id="addName" style="margin:0;width:auto;padding:10px 16px">Add</button></div><button type="button" id="closeModal" style="margin-top:16px">Done</button><p class="hint">Saved on this computer's browser.</p></div></div>
 <script>
+const DEFAULT_NAMES=['Richard Raynault','Cat Czabo','Christopher McGillvray','Neil Grayston','Kye Bateman','Conrad Hill',"Brendan O'Shaughnessy",'Sahil Sahil'];
+let names;try{names=JSON.parse(localStorage.getItem('dispatcher-names'))||DEFAULT_NAMES}catch(e){names=DEFAULT_NAMES}
+function saveNames(){localStorage.setItem('dispatcher-names',JSON.stringify(names));renderNames()}
+function renderNames(){const sel=document.getElementById('by');const cur=sel.value;sel.innerHTML='<option value="">Choose…</option>'+names.map(n=>'<option>'+n.replace(/</g,'&lt;')+'</option>').join('');sel.value=cur;
+ document.getElementById('names').innerHTML=names.map((n,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #e3eae3"><span>'+n.replace(/</g,'&lt;')+'</span><button type="button" data-del="'+i+'" style="margin:0;width:auto;padding:6px 12px;font-size:14px">Remove</button></div>').join('');
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{names.splice(+b.dataset.del,1);saveNames()});}
+renderNames();
+document.getElementById('editList').onclick=()=>document.getElementById('modal').style.display='block';
+document.getElementById('closeModal').onclick=()=>document.getElementById('modal').style.display='none';
+document.getElementById('addName').onclick=()=>{const v=document.getElementById('newName').value.trim();if(v&&!names.includes(v)){names.push(v);document.getElementById('newName').value='';saveNames()}};
+</script><script>
 const ACTION='https://docs.google.com/forms/d/e/1FAIpQLScy6AlPeOGQZ1Z3nZcZ7dCv882ezoZue5n9w_lAgz8IQ7-XHA/formResponse';
 const ENTRY={unit:'entry.320989739',problem:'entry.1990460391',by:'entry.2083050444',status:'entry.2024121044',where:'entry.1878078003',date:'entry.1519089267'};
-document.getElementById('date').value=new Date().toLocaleDateString('en-CA');
 document.getElementById('f').addEventListener('submit',async e=>{
  e.preventDefault();const btn=document.getElementById('submit');btn.disabled=true;btn.textContent='Sending…';
  const v=id=>document.getElementById(id).value.trim();const p=new URLSearchParams();
  p.set(ENTRY.unit,v('unit'));p.set(ENTRY.problem,v('problem'));p.set(ENTRY.by,v('by'));p.set(ENTRY.status,v('status'));
  if(v('where'))p.set(ENTRY.where,v('where'));
- if(v('date')){const[y,m,d]=v('date').split('-');p.set(ENTRY.date+'_year',y);p.set(ENTRY.date+'_month',m);p.set(ENTRY.date+'_day',d);}
+ const[y,m,d]=new Date().toLocaleDateString('en-CA').split('-');p.set(ENTRY.date+'_year',y);p.set(ENTRY.date+'_month',m);p.set(ENTRY.date+'_day',d);
  try{await fetch(ACTION,{method:'POST',mode:'no-cors',body:p});
   const done=document.getElementById('done');done.style.display='block';
   done.textContent='✅ Reported: unit '+v('unit')+' — '+v('problem')+'. It is on the mechanics\' list now.';
-  e.target.reset();document.getElementById('date').value=new Date().toLocaleDateString('en-CA');
- }catch(err){alert('Could not send — check connection and try again.');}
+  e.target.reset(); }catch(err){alert('Could not send — check connection and try again.');}
  btn.disabled=false;btn.textContent='Submit report';
 });
 </script></body></html>
