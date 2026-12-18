@@ -40,7 +40,7 @@ document.getElementById('f').addEventListener('submit',async e=>{
  const v=id=>document.getElementById(id).value.trim();const p=new URLSearchParams();
  p.set(ENTRY.unit,v('unit'));p.set(ENTRY.problem,v('problem'));p.set(ENTRY.by,v('by'));p.set(ENTRY.status,v('status'));
  if(v('where'))p.set(ENTRY.where,v('where'));
- /* date omitted: intake uses today */
+ p.set('fvv','1');p.set('partialResponse','[]');p.set('pageHistory','0');p.set('fbzx',String(Math.floor(Math.random()*9e18)));p.set('submissionTimestamp',String(Date.now()));
  try{await fetch(ACTION,{method:'POST',mode:'no-cors',body:p});
   const done=document.getElementById('done');done.style.display='block';
   done.textContent='✅ Reported: unit '+v('unit')+' — '+v('problem')+'. It is on the mechanics\' list now.';
