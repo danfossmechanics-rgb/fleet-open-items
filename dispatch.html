@@ -42,7 +42,7 @@ document.getElementById('f').addEventListener('submit',async e=>{
  try{await fetch(EXEC,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'newIssue',unit:v('unit'),problem:v('problem'),reporter:v('by'),vanStatus:v('status'),where:v('where')})});
   const done=document.getElementById('done');done.style.display='block';
   done.textContent='✅ Reported: unit '+v('unit')+' — '+v('problem')+'. It is on the mechanics\' list now.';
-  e.target.reset();renderNames();setTimeout(()=>location.reload(),5000); }catch(err){alert('Could not send — check connection and try again.');}
+  e.target.reset();renderNames();setTimeout(()=>location.reload(),2000); }catch(err){alert('Could not send — check connection and try again.');}
  btn.disabled=false;btn.textContent='Submit report';
 });
 </script></body></html>
