@@ -1,0 +1,127 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parts inventory — DanFoss</title><link rel="icon" href="icon.svg"><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f6f4;color:#1c2b21}
+header{background:#176b3a;color:#fff;padding:22px 18px}header div{max-width:680px;margin:auto}h1{margin:0;font-size:26px}header p{margin:6px 0 0;opacity:.9}
+main{max-width:680px;margin:auto;padding:18px}.card{background:#fff;border:1px solid #dfe7df;border-radius:14px;padding:20px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+label{display:block;font-weight:650;margin:16px 0 6px}label:first-child{margin-top:0}
+input,select{width:100%;padding:12px;border:1.5px solid #c9d6c9;border-radius:10px;font:inherit;background:#fff}
+input:focus,select:focus{outline:2px solid #176b3a;border-color:#176b3a}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+.modes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.modes button{margin:0;padding:13px 4px;font-size:16px}
+.modes button.on{background:#176b3a;color:#fff}
+button{margin-top:22px;width:100%;padding:15px;border:2px solid #176b3a;border-radius:12px;background:#fff;color:#176b3a;font:inherit;font-weight:750;font-size:17px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}.hint{color:#5a6b5e;font-size:14px;margin-top:6px}
+#done{display:none;margin-top:16px;background:#e7f4ea;border:1px solid #176b3a;border-radius:10px;padding:14px;font-weight:650}
+#video{width:100%;border-radius:12px;display:none;background:#000}
+#known{display:none;margin-top:10px;background:#f0f5f0;border-radius:10px;padding:12px}
+</style></head><body>
+<header><div><h1>📦 Parts inventory</h1><p>DanFoss parts room — count, use, and receive stock. Separate from the mechanic app.</p></div></header>
+<main><form class="card" id="f">
+<label>Mode</label>
+<div class="modes">
+<button type="button" data-mode="count" class="on">Count</button>
+<button type="button" data-mode="use">Use</button>
+<button type="button" data-mode="receive">Receive</button>
+</div>
+<p class="hint" id="modeHint">Count: set quantity on hand to what you counted.</p>
+
+<label for="barcode">Barcode / part number *</label>
+<input id="barcode" required placeholder="Scan or type barcode / part #" autocomplete="off">
+<button type="button" id="scanBtn">📷 Scan barcode</button>
+<video id="video" playsinline muted></video>
+<div id="known"></div>
+
+<div class="row">
+<div><label for="qty">Quantity *</label><input id="qty" type="number" min="0" step="1" required placeholder="0"></div>
+<div><label for="bin">Bin / location</label><input id="bin" placeholder="e.g. A3" autocomplete="off"></div>
+</div>
+<div id="unitRow" style="display:none"><label for="unit">Unit number (part used on) *</label><input id="unit" placeholder="e.g. 540" autocomplete="off"></div>
+
+<label for="desc">Description (new parts)</label><input id="desc" placeholder="e.g. Oil filter" autocomplete="off">
+<div class="row">
+<div><label for="supplier">Supplier</label><input id="supplier" placeholder="e.g. Bumper to Bumper" autocomplete="off"></div>
+<div><label for="cost">Unit cost $</label><input id="cost" type="number" min="0" step="0.01" placeholder="0.00"></div>
+</div>
+<div class="row">
+<div><label for="reorder">Reorder point</label><input id="reorder" type="number" min="0" step="1" placeholder="Alert at/below"></div>
+<div><label for="by">Your name</label><input id="by" placeholder="Name" autocomplete="off"></div>
+</div>
+<button id="submit" type="submit">Save</button>
+<div id="done"></div>
+<p class="hint" id="setupNote"></p>
+</form></main>
+<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+<script>
+// Set by Jett once Robert deploys fleet-parts-inventory-apps-script.gs and sends the /exec URL.
+const EXEC = 'PASTE_EXEC_URL_HERE';
+const SHEET_ID = '13ni6BUEYvROTX0J6rITiv0b9bIlVqxFOi-NR_AbMuAw';
+let mode = 'count', parts = [];
+const HINTS = {count:'Count: set quantity on hand to what you counted.',
+  use:'Use: subtract quantity used on a unit.', receive:'Receive: add quantity received into stock.'};
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('.modes button').forEach(x => x.classList.toggle('on', x === b));
+  document.getElementById('modeHint').textContent = HINTS[mode];
+  document.getElementById('unitRow').style.display = mode === 'use' ? 'block' : 'none';
+  document.getElementById('unit').required = mode === 'use';
+});
+if (EXEC.includes('PASTE_')) document.getElementById('setupNote').textContent =
+  'Setup pending: inventory endpoint not deployed yet — entries cannot save until Robert deploys the script and Jett wires the URL in.';
+// Known-parts lookup (live from sheet, view-only)
+fetch('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json&sheet=Parts&headers=1')
+  .then(r => r.text()).then(t => {
+    const j = JSON.parse(t.substring(t.indexOf('{'), t.lastIndexOf('}') + 1));
+    parts = j.table.rows.map(r => r.c.map(c => c ? (c.f || c.v || '') : ''));
+  }).catch(() => {});
+const bc = document.getElementById('barcode');
+bc.addEventListener('change', () => {
+  const k = bc.value.trim(), hit = parts.find(r => String(r[0]) === k || String(r[1]) === k);
+  const box = document.getElementById('known');
+  if (hit) { box.style.display = 'block';
+    box.textContent = (hit[2] || hit[1] || k) + ' — on hand: ' + (hit[5] || 0) +
+      (hit[7] ? ' · bin ' + hit[7] : '') + (hit[3] ? ' · ' + hit[3] : '');
+    if (hit[7]) document.getElementById('bin').value = hit[7];
+  } else { box.style.display = 'block'; box.textContent = 'New part — add description/supplier below.'; }
+});
+// Barcode scanning: BarcodeDetector first, ZXing fallback, manual entry always available.
+let stream = null, scanning = false;
+document.getElementById('scanBtn').onclick = async () => {
+  const video = document.getElementById('video');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}});
+    video.srcObject = stream; video.style.display = 'block'; await video.play(); scanning = true;
+    const stop = code => { scanning = false; video.style.display = 'none';
+      stream.getTracks().forEach(t => t.stop()); bc.value = code; bc.dispatchEvent(new Event('change')); };
+    if ('BarcodeDetector' in window) {
+      const det = new BarcodeDetector({formats: ['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code']});
+      const tick = async () => { if (!scanning) return;
+        try { const codes = await det.detect(video); if (codes.length) return stop(codes[0].rawValue); } catch (e) {}
+        requestAnimationFrame(tick); };
+      tick();
+    } else if (window.ZXingBrowser) {
+      const reader = new ZXingBrowser.BrowserMultiFormatReader();
+      reader.decodeFromVideoElement(video, (result, err, controls) => {
+        if (result) { controls.stop(); stop(result.getText()); } });
+    } else alert('Camera scanning not supported on this browser — type the barcode instead.');
+  } catch (e) { alert('Camera unavailable — type the barcode instead.'); }
+};
+document.getElementById('f').onsubmit = async e => {
+  e.preventDefault();
+  if (EXEC.includes('PASTE_')) { alert('Endpoint not deployed yet — see setup note.'); return; }
+  const v = id => document.getElementById(id).value.trim();
+  const btn = document.getElementById('submit'); btn.disabled = true;
+  try {
+    await fetch(EXEC, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain'},
+      body: JSON.stringify({action: mode, barcode: v('barcode'), partNumber: v('barcode'),
+        description: v('desc'), supplier: v('supplier'), unitCost: v('cost'),
+        qty: Number(v('qty') || 0), reorderPoint: v('reorder'), bin: v('bin'),
+        unit: v('unit'), by: v('by')})});
+    const done = document.getElementById('done'); done.style.display = 'block';
+    done.textContent = '✅ Saved: ' + mode + ' ' + v('qty') + ' × ' + v('barcode') +
+      (mode === 'use' ? ' on unit ' + v('unit') : '') + '. Scan the next part.';
+    const keepBy = v('by'); e.target.reset(); document.getElementById('by').value = keepBy;
+    document.getElementById('known').style.display = 'none'; bc.focus();
+  } catch (err) { alert('Could not save — check connection and try again.'); }
+  btn.disabled = false;
+};
+</script></body></html>
