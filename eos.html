@@ -1,0 +1,110 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EOS Van Maintenance — copy for Outlook</title>
+<style>
+body{font-family:Arial,sans-serif;margin:16px;color:#222}
+button{background:#176b3a;color:#fff;border:0;border-radius:8px;padding:14px 22px;font-size:17px;font-weight:bold;cursor:pointer}
+button:disabled{background:#999}
+#status{margin:10px 0;font-weight:bold}
+.wrap{overflow-x:auto}
+</style></head><body>
+<h2>EOS Van Maintenance</h2>
+<p>Tap Copy, then paste into the EOS email in Outlook. Table is fixed at 650px wide.</p>
+<button id="copy" disabled>Loading…</button>
+<div id="status"></div>
+<div class="wrap" id="preview"></div>
+<script>
+const SHEET='1YH0mXkjjssfLJVZK0AdOvxJQCf97_kS39jvCvavYzzw';
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+// section palette: [header bg, header text, grid bg]
+const PAL={
+ working:['#007f00','#ffffff','#e5ffe5'], assess:['#ffff00','#000000','#ffffcc'],
+ sideline:['#ff9900','#000000','#ffe5cc'], shop:['#ff0000','#ffffff','#ffd6d6'],
+ mckesson:['#663399','#ffffff','#d9d2e9'], uhaul:['#e500b2','#ffffff','#ffd8f2'],
+ parts:['#4c99e5','#ffffff','#cfe2f3'], tow:['#00cccc','#000000','#d0f0f0'],
+ target:['#d85b3f','#ffffff','#f4cccc'], oil:['#ff9900','#000000','#fff2cc'],
+ various:['#ff9900','#000000','#ffffff']};
+function sectionOf(t){t=(t||'').toLowerCase();
+ if(t.includes('working dan foss'))return'working';
+ if(t.startsWith('assess'))return'assess';
+ if(t.startsWith('sideline'))return'sideline';
+ if(t.startsWith('shop'))return'shop';
+ if(t.includes('mckesson'))return'mckesson';
+ if(t.includes('uhaul'))return'uhaul';
+ if(t.includes('parts van'))return'parts';
+ if(t.includes('tow van'))return'tow';
+ if(t.includes('target of opportunity'))return'target';
+ if(t.includes('oil change overdue'))return'oil';
+ return null;}
+function td(text,span,bg,color,bold,align){
+ return `<td colspan="${span}" width="${span*65}" style="width:${span*65}px;background-color:${bg};color:${color};font-weight:${bold?'bold':'normal'};text-align:${align};vertical-align:top;border:1px solid #000000;padding:2px 3px;word-wrap:break-word;">${esc(text)}</td>`;}
+function build(rows){
+ let section='various', mode='various', html='';
+ const tr=cells=>{html+='<tr>'+cells+'</tr>';};
+ for(const r of rows){
+  const v=r.map(x=>x==null?'':String(x));
+  const a=v[0], joined=v.join('').trim();
+  if(!joined){tr(td('',10,'#ffffff','#000',false,'left'));continue;}
+  // Various repairs / to-be-sent block: label in A, text in C
+  if(a==='VARIOUS REPAIRS'||a==='TO BE SENT TO SHOP'){
+    mode='various';tr(td(a,2,'#ff9900','#000',true,'left')+td(v[2]||'VAN',8,'#ff9900','#000',true,'center'));continue;}
+  if(mode==='various' && v[2] && !v[3] && sectionOf(a)===null && a!=='Working Dan Foss Vans'){
+    const labBg=a==='SIDELINE'?'#ff9900':'#d9ead3';
+    tr(td(a,2,labBg,'#000',true,'left')+td(v[2],8,'#ffffff','#000',false,'left'));continue;}
+  // Summary rows: label A, count D, nothing else
+  if(v[3] && !v[2] && !v[8] && v.slice(4).join('')==='' && mode!=='grid'){
+    let key=sectionOf(a); let bg='#ffffff',fg='#000';
+    if(a==='Total Working Vans'){bg='#00ff00';}
+    else if(a==='Total Vans at Station'){bg='#000000';fg='#ffffff';}
+    else if(key){bg=PAL[key][0];fg=PAL[key][1];}
+    tr(td(a,3,bg,fg,true,'left')+td(v[3],1,bg,fg,true,'center')+td('',6,'#ffffff','#000',false,'left'));
+    if(a==='Total Vans at Station')mode='sections';
+    continue;}
+  // Section header: title A, Total I, count J
+  if(v[8]==='Total' && v[9]!==''){
+    section=sectionOf(a)||section; mode='grid';
+    const p=PAL[section]||PAL.various;
+    tr(td(a,8,p[0],p[1],true,'center')+td('Total',1,p[0],p[1],true,'center')+td(v[9],1,p[0],p[1],true,'center'));
+    continue;}
+  // Notes header: Van A, title B
+  if(a==='Van' && v[1]){
+    mode='notes'; const p=PAL[section]||PAL.various;
+    tr(td('Van',1,p[0],p[1],true,'center')+td(v[1],9,p[0],p[1],true,'center'));continue;}
+  // Note row: van A, long text B
+  if(mode==='notes' && v[1] && v.slice(2).join('')===''){
+    tr(td(a,1,'#ffffff','#000',false,'center')+td(v[1],9,'#ffffff','#000',false,'left'));continue;}
+  // Oil overdue list / footer: single long text in A
+  if(v.slice(1).join('')==='' && (section==='oil' || /WORKING VANS/.test(a))){
+    tr(td(a,10,'#ffffff','#000',/WORKING VANS/.test(a),'left'));continue;}
+  // Grid row: up to 10 van cells
+  const p=PAL[section]||PAL.various;
+  tr(v.map(x=>td(x,1,p[2],'#000',true,'center')).join(''));
+ }
+ return `<table width="650" cellpadding="0" cellspacing="0" border="1" style="width:650px;table-layout:fixed;border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;">`
+  +'<colgroup>'+('<col width="65" style="width:65px;">'.repeat(10))+'</colgroup>'+html+'</table>';
+}
+let tableHtml='';
+fetch(`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent('EOS Table')}&range=A1:J200`)
+ .then(r=>r.text()).then(t=>{
+  const j=JSON.parse(t.match(/\{.*\}/s)[0]);
+  const rows=j.table.rows.map(r=>r.c.map(c=>c?c.v:null));
+  tableHtml=build(rows);
+  document.getElementById('preview').innerHTML=tableHtml;
+  const b=document.getElementById('copy');b.disabled=false;b.textContent='Copy EOS table';
+  document.getElementById('status').textContent='Loaded '+rows.length+' rows from the EOS sheet.';
+ }).catch(e=>{document.getElementById('status').textContent='Could not load EOS sheet: '+e;});
+document.getElementById('copy').onclick=async()=>{
+ const status=document.getElementById('status');
+ try{
+  await navigator.clipboard.write([new ClipboardItem({
+   'text/html':new Blob([tableHtml],{type:'text/html'}),
+   'text/plain':new Blob([document.getElementById('preview').innerText],{type:'text/plain'})})]);
+  status.textContent='Copied — paste into Outlook.';
+ }catch(e){
+  // Fallback: select the rendered table and use execCommand
+  const range=document.createRange();range.selectNode(document.querySelector('#preview table'));
+  const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
+  status.textContent=document.execCommand('copy')?'Copied — paste into Outlook.':'Copy failed — select the table and press Ctrl+C.';
+ }
+};
+</script></body></html>
