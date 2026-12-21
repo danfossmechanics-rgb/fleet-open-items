@@ -9,7 +9,7 @@ button:disabled{background:#999}
 .wrap{overflow-x:auto}
 </style></head><body>
 <h2>EOS Van Maintenance</h2>
-<p>Tap Copy, then paste into the EOS email in Outlook. Table is fixed at 740px wide.</p>
+<p>Tap Copy, then paste into the EOS email in Outlook. Table is fixed at 760px wide.</p>
 <button id="copy" disabled>Loading…</button>
 <div id="status"></div>
 <div class="wrap" id="preview"></div>
@@ -37,7 +37,7 @@ function sectionOf(t){t=(t||'').toLowerCase();
  if(t.includes('oil change overdue'))return'oil';
  return null;}
 function td(text,span,bg,color,bold,align,extra=''){
- return `<td colspan="${span}" width="${span*74}" style="width:${span*74}px;background-color:${bg};color:${color};font-weight:${bold?'bold':'normal'};text-align:${align};vertical-align:top;border:1px solid #000000;padding:2px 2px;mso-padding-alt:2px 2px 2px 2px;word-wrap:break-word;${extra}">${esc(text)}</td>`;}
+ return `<td colspan="${span}" width="${span*76}" style="width:${span*76}px;background-color:${bg};color:${color};font-weight:${bold?'bold':'normal'};text-align:${align};vertical-align:top;border:1px solid #000000;padding:3px 3px;mso-padding-alt:3px 3px 3px 3px;word-wrap:break-word;${extra}">${esc(text)}</td>`;}
 function build(rows){
  let section='various', mode='various', html='';
  const tr=cells=>{html+='<tr>'+cells+'</tr>';};
@@ -79,7 +79,7 @@ function build(rows){
   if(v.slice(1).join('')==='' && (section==='oil' || /WORKING VANS/.test(a))){
     tr(td(a,10,'#ffffff','#000',/WORKING VANS/.test(a),'left'));continue;}
   // Grid row: up to 10 van cells. Van numbers NOT bold (Robert 2026-12-21)
-  // and nowrap + 2px padding so BE numbers fit one line in 74px in Outlook.
+  // and nowrap + 3px padding so BE numbers fit one line in 76px in Outlook.
   // Trailing blank cells merge into one cell.
   const p=PAL[section]||PAL.various;
   let cells='';
@@ -89,8 +89,8 @@ function build(rows){
   }
   tr(cells);
  }
- return `<table width="740" cellpadding="0" cellspacing="0" border="1" style="width:740px;table-layout:fixed;border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;">`
-  +'<colgroup>'+('<col width="74" style="width:74px;">'.repeat(10))+'</colgroup>'+html+'</table>';
+ return `<table width="760" cellpadding="0" cellspacing="0" border="1" style="width:760px;table-layout:fixed;border-collapse:collapse;font-family:Arial,sans-serif;font-size:10pt;">`
+  +'<colgroup>'+('<col width="76" style="width:76px;">'.repeat(10))+'</colgroup>'+html+'</table>';
 }
 let tableHtml='';
 fetch(`https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent('EOS Table')}&range=A1:J200`)
