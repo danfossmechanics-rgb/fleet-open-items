@@ -1,0 +1,18 @@
+{
+  "background_color": "#f4f6f4",
+  "description": "Dispatch report a new fleet problem",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any maskable",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "name": "Report a Problem \u2014 Neil Grayston",
+  "scope": ".",
+  "short_name": "Report Van",
+  "start_url": "report-neil-grayston.html",
+  "theme_color": "#176b3a"
+}

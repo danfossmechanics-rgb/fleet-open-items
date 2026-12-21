@@ -1,0 +1,224 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fleet open items — daily update</title><link rel="manifest" href="dimitri-manifest.json"><meta name="theme-color" content="#176b3a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fleet Items"><link rel="apple-touch-icon" href="icon.svg"><link rel="icon" href="icon.svg">
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#f4f4f2;color:#1c1c1a}main{max-width:760px;margin:auto;padding:18px 14px 110px}h1{font-size:24px;margin:4px 0}h2{margin:26px 0 10px;font-size:18px}.sub,.meta{color:#666;font-size:14px}.item{background:#fff;border:1px solid #ddd;border-radius:12px;padding:13px;margin:10px 0}.title{font-weight:700}.stale{color:#b00020;font-weight:700}textarea{box-sizing:border-box;width:100%;margin-top:10px;font:inherit;padding:11px;border:1px solid #aaa;border-radius:9px}footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ccc;padding:12px}footer div{max-width:760px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:center}button{font:inherit;font-weight:700;padding:13px 20px;border:0;border-radius:10px;background:#176b3a;color:#fff}button:disabled{opacity:.45}.notsent{display:none;margin-top:6px;color:#8a5a00;background:#fff3cd;border:1px solid #d9a400;border-radius:8px;padding:7px 10px;font-weight:700;font-size:14px}textarea.unsent{border:2px solid #d9a400;background:#fffdf3}#unsentStatus{display:none;background:#fff3cd;border:2px solid #d9a400;border-radius:10px;padding:12px;margin:12px 0;font-weight:700}#clearTyped{margin-left:10px;padding:8px 12px;background:#fff;color:#8a5a00;border:2px solid #d9a400}#done{display:none;background:#e7f4ec;border:1px solid #176b3a;border-radius:10px;padding:12px;margin:12px 0}</style></head>
+<body><main><h1>Fleet open items</h1><div class="sub" id="who"></div><div class="sub" id="summary">Loading live list…</div><div style="margin:14px 0"><div style="display:flex;gap:10px"><button id="lookupBtn" type="button" style="flex:1;background:#fff;color:#176b3a;border:2px solid #176b3a;padding:9px 14px">Unit lookup</button><button id="newBtn" type="button" style="flex:1;background:#fff;color:#176b3a;border:2px solid #176b3a;padding:9px 14px">Report a new problem</button></div><div id="lookup" style="display:none;margin-top:10px"><input id="lookupUnit" inputmode="text" placeholder="Unit number, e.g. 525" style="box-sizing:border-box;width:65%;font:inherit;padding:11px;border:1px solid #aaa;border-radius:9px"> <button id="lookupGo" type="button" style="padding:11px 16px">Look up</button><div id="lookupOut" style="margin-top:10px"></div></div><div id="newProb" style="display:none;margin-top:10px;background:#fff;border:1px solid #ddd;border-radius:12px;padding:13px"><input id="newUnit" placeholder="Unit number, e.g. 561" autocomplete="off" style="box-sizing:border-box;width:100%;font:inherit;padding:11px;border:1px solid #aaa;border-radius:9px"><textarea id="newProblem" rows="3" placeholder="What&#39;s the problem? Plain English is fine — like a WhatsApp message."></textarea><select id="newStatus" style="box-sizing:border-box;width:100%;margin-top:10px;font:inherit;padding:11px;border:1px solid #aaa;border-radius:9px;background:#fff"><option value="">Van status (optional)</option><option>Good (can be used)</option><option>Soft sideline (minor, safety unaffected)</option><option>Sideline (grounded, do not use)</option><option>Unknown — confirm</option></select><button id="newSubmit" type="button" style="margin-top:12px;width:100%">Add problem</button><div id="newDone" style="display:none;margin-top:10px;background:#e7f4ec;border:1px solid #176b3a;border-radius:10px;padding:12px"></div></div></div><div id="done"></div><div id="unsentStatus" role="alert"><span id="unsentText"></span><button id="clearTyped" type="button">Clear typed updates</button></div><div id="queueStatus" style="display:none;background:#fff8e1;border:1px solid #d9a400;border-radius:10px;padding:12px;margin:12px 0"></div><div id="list"></div></main>
+<footer><div><span><button id="refresh" type="button" style="background:#fff;color:#176b3a;border:2px solid #176b3a;margin-right:8px">Refresh</button><button id="submit" disabled style="background:#fff;color:#176b3a;border:2px solid #176b3a">Submit 0/0</button></span></div></footer>
+<script>
+const FALLBACK=[["502", "2026-12-16", "in shop", "problem", "Turn signals need assessment (Jun 22 assessment list)", "Legacy", "Kelly Gray", "Sideline", "VERIFY-STALE"], ["540", "2026-07-08", "open", "problem", "Transmission clunks/skips", "", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["556", "2026-07-31", "in shop", "problem", "Hydraulic lifter/camshaft \u2014 motor rebuild vs transmission swap quotes", "Legacy", "Kevin Patton", "Sideline (inferred)", "VERIFY-STALE"], ["508", "2026-08-18", "open", "problem", "Transmission starting to slip", "", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["560", "2026-08-18", "open", "problem", "Transmission starting to slip", "", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["521", "2026-08-27", "in shop", "problem", "Taken to Sea-Span Aug 27", "Legacy", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["201", "2026-09-15", "in shop", "problem", "Taken to Sea-Span for Delta Sep 15", "Aaras", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["511", "2026-09-15", "in shop", "problem", "Taken to Sea-Span for Delta Sep 15", "Aaras", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["511", "2026-09-15", "in shop", "problem", "Shifter linkage (Jun 22)", "Aaras", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["596", "2026-09-15", "in shop", "problem", "Taken to Sea-Span for Delta Sep 15", "Aaras", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["616", "2026-10-18", "in shop", "problem", "Sideline for tires (Oct 18)", "Legacy", "+1 (250) 734-3645", "Sideline (inferred)", "VERIFY-STALE"], ["507", "2026-11-10", "in shop", "problem", "New battery to be installed, battery wont hold charge (Nov 10)", "Aaras", "Kevin Patton", "Sideline (inferred)", "VERIFY-STALE"], ["516", "2026-11-10", "open", "problem", "Headlight issue, sidelined question (Nov 10)", "", "Conrad Hill", "Sideline (inferred)", "VERIFY-STALE"], ["203", "2026-11-29", "in shop", "problem", "Door alignment issues to be addressed that week (Nov 29)", "Legacy", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["504", "2026-11-29", "in shop", "problem", "Needs new door handle, to be ordered Nov 30", "Legacy", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["609", "2026-11-29", "in shop", "problem", "Windshield repair list (Nov 29)", "Legacy", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["614", "2026-11-29", "in shop", "problem", "Windshield repair list (Nov 29)", "Legacy", "Robert Potts", "Sideline (inferred)", "VERIFY-STALE"], ["559", "2026-11-30", "open", "problem", "Transmission slips reverse/3rd/4th \u2014 at Shane's for assessment", "", "", "Sideline (inferred)", "ADDED-MISSING"], ["607", "2026-11-30", "open", "problem", "Flat tire, could not inflate (Nov 30)", "", "Neil Grayston", "Sideline (inferred)", "VERIFY-STALE"], ["233", "2026-12-09", "open", "problem", "Died in Campbell River Dec 9", "", "@RichardCR8TR", "Sideline (inferred)", "KEEP"], ["586", "2026-12-09", "in shop", "problem", "Coolant leak, dropped at Legacy for pressure test, ETA Dec 10", "Legacy", "Robert Potts", "Sideline (inferred)", "KEEP"], ["47", "2026-12-10", "in shop", "problem", "Bearing noise", "Legacy", "Kevin Patton", "Sideline (inferred)", "KEEP"], ["47", "2026-12-10", "in shop", "problem", "Alternator belt noise", "Legacy", "Kevin Patton", "Sideline (inferred)", "KEEP"], ["558", "2026-12-10", "in shop", "problem", "At Legacy for hood latch adjustment, 2-3 hrs (Dec 10)", "Legacy", "Kevin Patton", "Sideline (inferred)", "KEEP"], ["595", "2026-12-10", "in shop", "problem", "Oil change at Aaras", "Aaras", "Neil Grayston", "Sideline (inferred)", "KEEP"], ["595", "2026-12-10", "in shop", "problem", "Needs brakes", "Aaras", "Neil Grayston", "Sideline (inferred)", "KEEP"], ["65", "2026-12-10", "open", "problem", "Oil low Dec 10 (rear brakes replaced at Legacy Dec 10)", "", "Kevin Patton", "Sideline (inferred)", "KEEP"], ["213", "2026-12-14", "open", "problem", "driver door does not close", "", "", "Sideline (inferred)", "ADDED-MISSING"], ["255", "2026-12-15", "open", "problem", "reefer tech coming from Victoria to repair, at off-lot, cannot be used by AMZ that day", "", "", "Sideline (inferred)", "ADDED-MISSING"], ["515", "2026-12-15", "in shop", "problem", "Park brake mechanism ETA Dec 15/16 at Legacy", "Legacy", "Robert Potts", "Sideline (inferred)", "KEEP"], ["525", "2026-12-15", "in shop", "problem", "Fuel tank ETA Dec 17 at Legacy", "Legacy", "Robert Potts", "Sideline (inferred)", "KEEP"], ["573", "2026-12-15", "in shop", "problem", "Transmission ETA Dec 21 at Legacy", "Legacy", "Robert Potts", "Sideline (inferred)", "KEEP"], ["580", "2026-12-15", "in shop", "problem", "Overheating again, delivered to Legacy Dec 15, possible warranty", "Legacy", "Robert Potts", "Sideline (inferred)", "KEEP"], ["63", "2026-12-15", "in shop", "problem", "Died on route in Parksville", "Legacy", "Robert Potts", "Sideline (inferred)", "KEEP"], ["63", "2026-12-15", "in shop", "problem", "Won't go over 60 km/h", "Legacy", "Robert Potts", "Sideline (inferred)", "KEEP"], ["503", "2026-07-08", "open", "problem", "Seats", "", "Robert Potts", "Soft Sideline (inferred)", "VERIFY-STALE"], ["503", "2026-07-08", "open", "problem", "Radio", "", "Robert Potts", "Soft Sideline (inferred)", "VERIFY-STALE"], ["510", "2026-07-08", "open", "problem", "Bad seats", "", "Robert Potts", "Soft Sideline (inferred)", "VERIFY-STALE"], ["522", "2026-07-08", "open", "problem", "Seats", "", "Robert Potts", "Soft Sideline (inferred)", "VERIFY-STALE"], ["540", "2026-07-08", "open", "problem", "Bad seats", "", "Robert Potts", "Soft Sideline (inferred)", "VERIFY-STALE"], ["67", "2026-07-08", "open", "problem", "Seats", "", "Robert Potts", "Soft Sideline (inferred)", "VERIFY-STALE"], ["52", "2026-08-17", "open", "problem", "Cracked windshield", "", "Robert Potts", "Soft Sideline (inferred)", "VERIFY-STALE"], ["508", "2026-08-18", "open", "problem", "Needs seat cover", "", "Robert Potts", "Soft Sideline (inferred)", "VERIFY-STALE"], ["617", "2026-10-11", "open", "problem", "Engine noise started again (Oct 11)", "", "+1 (604) 710-1961", "Soft Sideline (inferred)", "VERIFY-STALE"], ["559", "2026-11-30", "open", "problem", "Rear noise", "", "", "Soft Sideline (inferred)", "ADDED-MISSING"], ["559", "2026-11-30", "open", "problem", "Cracked windshield", "", "", "Soft Sideline (inferred)", "ADDED-MISSING"], ["592", "2026-12-02", "open", "problem", "Tire tread very low", "", "@RichardCR8TR", "Soft Sideline (inferred)", "KEEP"], ["102", "2026-12-05", "open", "problem", "Driver door lower bolt pulled out of sheet metal \u2014 soft sideline until new door acquired", "", "", "Soft Sideline (inferred)", "ADDED-MISSING"], ["588", "2026-12-09", "open", "problem", "Washer bottle hose disconnected", "", "", "Soft Sideline (inferred)", "ADDED-MISSING"], ["597", "2026-12-10", "open", "problem", "No keys", "", "Kevin Patton", "Soft Sideline (inferred)", "KEEP"], ["207", "2026-12-12", "open", "problem", "Left headlight out, address in morning", "", "Kevin Patton", "Soft Sideline (inferred)", "KEEP"], ["548", "2026-12-12", "open", "problem", "Low oil", "", "@RichardCR8TR", "Soft Sideline (inferred)", "KEEP"], ["612", "2026-12-12", "open", "problem", "No heat", "", "@RichardCR8TR", "Soft Sideline (inferred)", "KEEP"], ["579", "2026-12-14", "open", "problem", "pouch with no key, key not in van", "", "", "Soft Sideline (inferred)", "ADDED-MISSING"], ["703", "2026-12-14", "open", "problem", "Nail in tire, patch planned Dec 14", "", "Neil Grayston", "Soft Sideline (inferred)", "KEEP"], ["75", "2026-12-14", "open", "problem", "Monitor oil consumption, use close to home", "", "Robert Potts", "Soft Sideline (inferred)", "KEEP"], ["36", "2026-12-15", "open", "problem", "noise, sounds like belt slipping, goes away at highway speed/revs", "", "", "Soft Sideline (inferred)", "ADDED-MISSING"], ["503", "2026-07-08", "open", "problem", "Left fender broken", "", "Robert Potts", "Unknown \u2014 confirm", "VERIFY-STALE"], ["510", "2026-07-08", "open", "problem", "Door glass", "", "Robert Potts", "Unknown \u2014 confirm", "VERIFY-STALE"], ["522", "2026-07-08", "open", "problem", "Door glass hangs up", "", "Robert Potts", "Unknown \u2014 confirm", "VERIFY-STALE"], ["67", "2026-07-08", "open", "problem", "Motor issues", "", "Robert Potts", "Unknown \u2014 confirm", "VERIFY-STALE"], ["67", "2026-07-08", "open", "problem", "Brakes", "", "Robert Potts", "Unknown \u2014 confirm", "VERIFY-STALE"], ["67", "2026-07-08", "open", "problem", "Suspension", "", "Robert Potts", "Unknown \u2014 confirm", "VERIFY-STALE"], ["514", "2026-08-11", "open", "problem", "Cracked door", "", "Neil Grayston", "Unknown \u2014 confirm", "VERIFY-STALE"], ["514", "2026-08-11", "open", "problem", "Window falls out", "", "Neil Grayston", "Unknown \u2014 confirm", "VERIFY-STALE"], ["52", "2026-08-17", "open", "problem", "Coolant leak at water pump", "", "Robert Potts", "Unknown \u2014 confirm", "VERIFY-STALE"], ["52", "2026-08-17", "open", "problem", "Worn front suspension", "", "Robert Potts", "Unknown \u2014 confirm", "VERIFY-STALE"], ["560", "2026-08-18", "open", "problem", "Driver window hangs up", "", "Robert Potts", "Unknown \u2014 confirm", "VERIFY-STALE"], ["620", "2026-09-23", "open", "problem", "Tires at 30%, one at 40% (Sep 23 tire survey)", "", "Kevin Patton", "Unknown \u2014 confirm", "VERIFY-STALE"], ["658", "2026-10-19", "open", "problem", "Needs service (Oct 19)", "", "You", "Unknown \u2014 confirm", "VERIFY-STALE"], ["531", "2026-11-12", "open", "problem", "Oil required", "", "Kevin Patton", "Unknown \u2014 confirm", "VERIFY-STALE"], ["531", "2026-11-12", "open", "problem", "Coolant required", "", "Kevin Patton", "Unknown \u2014 confirm", "VERIFY-STALE"], ["574", "2026-11-22", "open", "problem", "Needs front right tire, possibly all 4 (Nov 22)", "", "Robert Potts", "Unknown \u2014 confirm", "VERIFY-STALE"], ["526", "2026-12-04", "open", "problem", "Ready in Duncan, pickup to organize (Dec 4)", "", "Kevin Patton", "Unknown \u2014 confirm", "KEEP"], ["600", "2026-12-06", "open", "problem", "driver door hinge splitting from body attachment, getting worse", "", "", "Unknown \u2014 confirm", "ADDED-MISSING"], ["605", "2026-12-06", "open", "problem", "Driver door hinge splitting from body (same as 600), needs assessment", "", "Kevin Patton", "Unknown \u2014 confirm", "KEEP"], ["588", "2026-12-09", "open", "problem", "Hood release cable \u2014 hood won't close fully", "", "", "Unknown \u2014 confirm", "ADDED-MISSING"], ["518", "2026-12-10", "open", "problem", "Oil 3.0 L low (Dec 10 triage)", "", "Kevin Patton", "Unknown \u2014 confirm", "KEEP"], ["597", "2026-12-10", "open", "problem", "Door striker needs adjustment", "", "Kevin Patton", "Unknown \u2014 confirm", "KEEP"], ["507", "2026-12-16", "open", "problem", "Geotab GPS device not reporting \u2014 last trip 2026-09-10; van drove 2026-12-16 untracked. Check/repair GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["54", "2026-12-16", "open", "problem", "Geotab GPS device not reporting \u2014 last trip 2026-10-28; van drove 2026-12-16 untracked. Check/repair GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["59", "2026-12-16", "open", "problem", "Geotab GPS device not reporting \u2014 last trip 2026-10-02; van drove 2026-12-16 untracked. Check/repair GPS device (Geotab odometer also far off \u2014 device may have been swapped).", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["208", "2026-12-16", "open", "problem", "Geotab GPS device not reporting \u2014 last trip 2026-11-06; van drove 2026-12-16 untracked. Check/repair GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["523", "2026-12-16", "open", "problem", "Geotab GPS device not reporting \u2014 last trip 2026-11-06; van drove 2026-12-16 untracked. Check/repair GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["575", "2026-12-16", "open", "problem", "Geotab GPS device not reporting \u2014 last trip 2026-11-12; van drove 2026-12-16 untracked. Check/repair GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["548", "2026-12-16", "open", "problem", "Geotab GPS device not reporting \u2014 last trip 2026-11-18; van drove 2026-12-16 untracked. Check/repair GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["584", "2026-12-16", "open", "problem", "Geotab GPS device not reporting \u2014 device 'DFN 584 - DREW (IM)' last trip 2026-11-17 (also outside DFNA group); van drove 2026-12-16 untracked. Check/repair GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["205", "2026-12-16", "open", "problem", "Geotab GPS device not reporting \u2014 last trip 2026-12-14; van drove 2026-12-16 untracked (recent, may be transient). Check GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["222", "2026-12-16", "open", "problem", "No Geotab GPS device matched to this unit; van drove 2026-12-16 untracked. Confirm/install/assign GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["207", "2026-12-16", "open", "problem", "No Geotab GPS device matched to this unit; van drove 2026-12-16 untracked. Confirm/install/assign GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["227", "2026-12-16", "open", "problem", "No Geotab GPS device matched to this unit; van drove 2026-12-16 untracked. Confirm/install/assign GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["4", "2026-12-16", "open", "problem", "No Geotab GPS device matched to this unit; van drove 2026-12-16 untracked. Confirm/install/assign GPS device.", "", "Kelly Gray (Geotab trial)", "Unknown \u2014 confirm", "ADDED-MISSING"], ["36", "2026-12-17", "in shop", "problem", "Alternator replacement at Legacy (expected done end of day Dec 18; check Dec 19)", "Legacy", "Robert Potts", "Sideline"], ["412", "2026-12-17", "in shop", "problem", "Rear brakes fixed at Carmac Thu afternoon Dec 17; send driver to Campbell River Fri Dec 18 to pick up (check Dec 18)", "Carmac", "Robert Potts", "Sideline", ""]];
+const SHEET_ID='1K7EKxgJ_nKQW4X-93wQYPrFQF_prGMfHqohatdDMNjU';
+const person="Dimitri Gouvatsos";
+localStorage.setItem('fleet-updater-name',person);
+document.getElementById('who').textContent='Updating as '+person;
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function groupOf(v){v=(v||'').toLowerCase();if(v.includes('soft'))return 'Soft Sideline';if(v.includes('sideline'))return 'Sideline';return 'Good / Unknown — confirm'}
+function vanValue(g){return g==='Sideline'?'Sideline (grounded, do not use)':g==='Soft Sideline'?'Soft Sideline (minor issue, can still be used)':'Good'}
+function checkDate(issue){const m=String(issue).match(/check (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})/i);if(!m)return null;const months={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};const now=new Date();let d=new Date(now.getFullYear(),months[m[1].toLowerCase()],parseInt(m[2]));if(d<new Date(now.getFullYear(),now.getMonth(),now.getDate())-86400000*180)d.setFullYear(d.getFullYear()+1);return d}
+function render(rows,live){
+ const today=new Date();today.setHours(0,0,0,0);
+ let snoozed=0;const groups={'Sideline':[],'Soft Sideline':[],'Good / Unknown — confirm':[]};
+ rows.forEach(r=>{if(!r[0]||!r[4])return;const cd=checkDate(r[4]);if(cd&&cd>today){snoozed++;return}groups[groupOf(r[7])].push(r)});
+ const total=rows.filter(r=>r[0]&&r[4]).length,shown=total-snoozed;
+ document.getElementById('summary').textContent=shown+' problems to update · '+snoozed+' snoozed · '+total+' total'+(live?' · live from database':' · saved copy (live load failed)')+'. Leave unchanged items blank. Give an expected date and I will snooze it until then.';
+ let html='';
+ for(const g of ['Sideline','Soft Sideline','Good / Unknown — confirm']){
+  if(!groups[g].length)continue;html+='<h2>'+g+' ('+groups[g].length+')</h2>';
+  groups[g].forEach(r=>{const last=r[1]?new Date(r[1]):null;const stale=last&&(today-last)>7*86400000;const cd=checkDate(r[4]);const due=cd&&cd<=today;
+   html+='<section class="item"><div class="title">Unit '+esc(r[0])+' — '+esc(r[4])+'</div><div class="meta">'+esc(r[7]||'Unknown')+(r[5]?' · Shop: '+esc(r[5]):'')+(r[1]?' · Last update: '+esc(r[1]):'')+(stale?' · <span class="stale">stale &gt;7 days</span>':'')+(due?' · <strong>Due for check</strong>':'')+'</div><textarea rows="2" placeholder="Type update in plain English…" data-unit="'+esc(r[0])+'" data-issue="'+esc(r[4])+'" data-shop="'+esc(r[5]||'Other / not sent to shop')+'" data-van="'+vanValue(g)+'"></textarea><div class="notsent">● NOT SENT — typed on this phone only. Tap Submit to send it.</div></section>'});
+ }
+ document.getElementById('list').innerHTML=html;bind();
+}
+
+// Offline queue: submitted updates/new problems persist until sent (auto-retry)
+const QKEY='fleet-offline-queue-v1';
+let flushPromise=null,queueSending=false;
+function loadQueue(){try{const q=JSON.parse(localStorage.getItem(QKEY)||'[]');return Array.isArray(q)?q:[]}catch(e){return[]}}
+function saveQueue(q){try{localStorage.setItem(QKEY,JSON.stringify(q))}catch(e){}showQueue()}
+function queueKey(it){return it.type==='new'?('new|'+it.unit+'|'+it.problem):('update|'+it.unit+'|'+it.issue)}
+function enqueue(items){
+ let q=loadQueue();
+ items.forEach(it=>{
+  it.id=queueKey(it);it.queuedAt=it.queuedAt||Date.now();it.attempts=it.attempts||0;
+  const i=q.findIndex(x=>queueKey(x)===it.id);
+  if(i>=0)q[i]=it;else q.push(it);
+ });
+ saveQueue(q);return q.length;
+}
+function showQueue(msg){
+ const el=document.getElementById('queueStatus');if(!el)return;
+ const n=loadQueue().length;
+ if(msg){el.style.display='block';el.textContent=msg;return}
+ if(!n){el.style.display='none';el.textContent='';return}
+ el.style.display='block';
+ el.textContent=queueSending?('Sending '+n+' queued update'+(n===1?'':'s')+'…'):
+  ('⏳ '+n+' update'+(n===1?'':'s')+' queued on this phone — will send automatically when connection returns. You can close the app.');
+}
+async function fetchTimeout(url,opts,ms){
+ const c=('AbortController' in window)?new AbortController():null;
+ const t=c?setTimeout(()=>c.abort(),ms||20000):null;
+ try{return await fetch(url,Object.assign({},opts,c?{signal:c.signal}:{}))}
+ finally{if(t)clearTimeout(t)}
+}
+async function sendQueued(it){
+ if(it.type==='new'){
+  await fetchTimeout(NEW_EXEC,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'newIssue',unit:it.unit,problem:it.problem,reporter:it.person||person,vanStatus:it.status||'Unknown — confirm',where:''})});
+ }else{
+  const fields={'entry.1541208139':it.person||person,'entry.705133807':it.unit,'entry.1524268985':it.issue,'entry.988634117':'Other','entry.600746024':it.van,'entry.776779809':it.shop,'entry.737226003':it.notes};
+  await fetchTimeout('https://docs.google.com/forms/d/e/1FAIpQLSeLjhleMqraATGIvYQZBoHWMUFG791ZXSxzl37x_-Hqnb31rw/formResponse',{method:'POST',mode:'no-cors',body:new URLSearchParams(fields)});
+ }
+}
+async function flushQueueInner(){
+ let sent=0;
+ if(!navigator.onLine){showQueue();return{sent:0,remaining:loadQueue().length}}
+ queueSending=true;showQueue();
+ try{
+  while(true){
+   const q=loadQueue();if(!q.length)break;
+   const it=q[0];
+   try{await sendQueued(it)}
+   catch(e){
+    const q2=loadQueue();const j=q2.findIndex(x=>queueKey(x)===queueKey(it));
+    if(j>=0){q2[j].attempts=(q2[j].attempts||0)+1;q2[j].lastTry=Date.now();saveQueue(q2)}
+    break;
+   }
+   sent++;
+   // Remove only the item just sent; preserve anything queued meanwhile.
+   saveQueue(loadQueue().filter(x=>queueKey(x)!==queueKey(it)));
+  }
+ }finally{queueSending=false}
+ const remaining=loadQueue().length;
+ if(sent&&!remaining){
+  showQueue('✓ Sent '+sent+' queued update'+(sent===1?'':'s')+'. Refreshing…');
+  const typing=[...document.querySelectorAll('textarea')].some(b=>b.value.trim())||document.getElementById('newUnit').value.trim();
+  if(!typing)setTimeout(()=>location.reload(),2500);
+ }else if(sent){showQueue()}
+ else showQueue();
+ return{sent:sent,remaining:remaining};
+}
+function flushQueue(){
+ if(flushPromise)return flushPromise;
+ const run=()=> (navigator.locks&&navigator.locks.request)?navigator.locks.request('fleet-offline-queue',flushQueueInner):flushQueueInner();
+ flushPromise=Promise.resolve().then(run).catch(()=>({sent:0,remaining:loadQueue().length})).finally(()=>{flushPromise=null});
+ return flushPromise;
+}
+window.addEventListener('online',()=>flushQueue());
+window.addEventListener('offline',()=>showQueue());
+window.addEventListener('storage',e=>{if(e.key===QKEY)showQueue()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)flushQueue()});
+setInterval(()=>{if(loadQueue().length)flushQueue()},30000);
+
+function bind(){
+ const boxes=[...document.querySelectorAll('textarea[data-unit]')],btn=document.getElementById('submit');
+ const KEY='fleet-live-updates';let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+ boxes.forEach(b=>{b.value=saved[b.dataset.unit+'|'+b.dataset.issue]||'';b.addEventListener('input',update)});
+ function changed(){return boxes.filter(b=>b.value.trim())}
+ function update(){const d={};boxes.forEach(b=>{const has=!!b.value.trim();if(has)d[b.dataset.unit+'|'+b.dataset.issue]=b.value;b.classList.toggle('unsent',has);const badge=b.parentElement.querySelector('.notsent');if(badge)badge.style.display=has?'block':'none'});localStorage.setItem(KEY,JSON.stringify(d));const n=changed().length;btn.textContent='Submit '+n+'/'+boxes.length;btn.disabled=!n;const banner=document.getElementById('unsentStatus');if(banner){banner.style.display=n?'block':'none';document.getElementById('unsentText').textContent=n?('⚠ '+n+' typed update'+(n===1?'':'s')+' NOT SENT yet — saved on this phone. Tap Submit to send.'):''}}
+ window.__fleetUnsentCount=()=>changed().length;
+ const clearBtn=document.getElementById('clearTyped');
+ if(clearBtn)clearBtn.onclick=()=>{if(!changed().length)return;if(confirm('Clear all typed updates that have not been sent?')){boxes.forEach(b=>b.value='');update()}};
+ update();showQueue();
+ btn.onclick=async()=>{
+  const list=changed();if(!list.length)return;
+  enqueue(list.map(b=>({type:'update',person:person,unit:b.dataset.unit,issue:b.dataset.issue,shop:b.dataset.shop,van:b.dataset.van,notes:b.value.trim()})));
+  list.forEach(b=>b.value='');update();
+  btn.disabled=true;btn.textContent='Sending…';
+  const r=await flushQueue();
+  const d=document.getElementById('done');d.style.display='block';
+  d.textContent=r.remaining?('Saved on this phone — '+r.remaining+' queued, will send automatically when connection returns.'):
+   ('Sent '+r.sent+' update'+(r.sent===1?'':'s')+'. Refreshing…');
+  update();window.scrollTo({top:0,behavior:'smooth'});
+ };
+}
+fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&sheet='+encodeURIComponent('Open Issues')+'&headers=1')
+ .then(r=>r.text()).then(t=>{const j=JSON.parse(t.substring(t.indexOf('{'),t.lastIndexOf('}')+1));const rows=j.table.rows.map(r=>r.c.map(c=>c?(c.f||c.v||''):''));render(rows,true)})
+ .catch(()=>render(FALLBACK,false));
+
+// Unit lookup: service history + open items for one unit
+let LOGCACHE=null,OPENROWS=null;
+function gviz(sheet){return fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&sheet='+encodeURIComponent(sheet)+'&headers=1').then(r=>r.text()).then(t=>{const j=JSON.parse(t.substring(t.indexOf('{'),t.lastIndexOf('}')+1));return j.table.rows.map(r=>r.c.map(c=>c?(c.f||c.v||''):''))})}
+document.getElementById('lookupBtn').onclick=()=>{const d=document.getElementById('lookup');d.style.display=d.style.display==='none'?'block':'none';if(d.style.display==='block')document.getElementById('lookupUnit').focus()};
+// Display cleaning: strip other units' clauses from batch entries in lookup.
+// Mirror of hidden_files/unit-history/cleaner.py — keep in sync. Main log untouched.
+const SMALLU=new Set(['4','5','10','17','36','47','50','52','54','55','57','58','59','60','63','64','65','66','67','75','84','90','93']);
+const normU=t=>String(t).replace(/^0+(?=\d)/,'')||'0';
+function mentionsU(text,known,own){const out=new Set();if(!text)return out;
+ for(const u of known){if(!/^\d+$/.test(u)&&u.length>=4&&text.toLowerCase().includes(u.toLowerCase()))out.add(u)}
+ const re=/(?<![\d$A-Za-z])(\d{1,4})(?!\d)(?!\.\d)(?!,\d{3}\b)/g;let m;
+ while((m=re.exec(text))){const v=normU(m[1]);if(!known.has(v)||['2024','2025','2026','2027'].includes(v))continue;
+  const tail=text.slice(m.index+m[1].length,m.index+m[1].length+8).toLowerCase();
+  if([' km','km',' kms','kph',' litres',' liters',' psi','%','/hr'].some(p=>tail.startsWith(p)))continue;
+  if((SMALLU.has(v)||v.length<=2)&&v!==own){const before=text.slice(Math.max(0,m.index-12),m.index).toLowerCase();
+   const segStart=['','-','•','*'].includes(text.slice(0,m.index).trim());
+   const listCtx=/[,/]\s*$/.test(before)||/^\s*[,/]\s*\d/.test(text.slice(m.index+m[1].length));
+   if(!/(van|unit|#|dfn|uhaul|chevy|ford)\s*$/.test(before)&&!segStart&&!listCtx)continue}
+  out.add(v)}
+ return out}
+function segmentsU(text,known){let t=text.replace(/\s+(?=(?:Van|Unit)\s+\d{1,4}\b)/g,'\n');
+ const cw='at|was|is|has|had|needs?|returned|repaired|sent|dropped|picked|left|right|front|rear|heat|coolant|battery|door|seat|geo|geotab|flat|tire|brakes?|engine|transmission|oil|window|mirror|lights?|signal|horn|starter|alternator|diagnosed|reported|good|side|will|master|constant|heater|blower|abs|traction|check|monitor';
+ t=t.replace(new RegExp('\\s+(\\d{3,4})(?=\\s+(?:'+cw+')\\b)','gi'),(m,g)=>known.has(normU(g))?'\n'+g:m);
+ t=t.replace(/\b([A-Za-z)]+)\s+(\d{3,4})(?=\s+[A-Za-z])/g,(m,w,g)=>!known.has(normU(g))||['from','to','into','for','with','and','or','van','unit','the','a','in','on','at'].includes(w.toLowerCase())?m:w+'\n'+g);
+ const segs=[];for(const line of t.split(/\n+/)){const l=line.trim();if(!l)continue;
+  for(const p of l.split(/(?<=[.;])\s+(?=[A-Z0-9#])/)){if(p.trim())segs.push(p.trim())}}
+ return segs}
+function pruneListU(seg,own,known){let s=seg.replace(/(?<![\d$A-Za-z])(\d{1,4})(?!\d)(?!\.\d)(?!,\d{3}\b)/g,(m,g)=>{const v=normU(g);return v===own||!known.has(v)?m:''});
+ s=s.replace(/\s*([,/])\s*(?=[,/])/g,'').replace(/([,/])\s*([.;])/g,'$2').replace(/\s{2,}/g,' ').replace(/^[\s,/]+|[\s,/]+$/g,'');return s}
+function cleanForUnit(text,ownRaw,known){if(!text)return text;const own=/^\d+$/.test(ownRaw)?normU(ownRaw):ownRaw;
+ const all=mentionsU(text,known,own);if(![...all].some(x=>x!==own))return text;
+ const ptr='(Batch entry mentioning other units — no clause names unit '+ownRaw+'; full original in main Maintenance Log.)';
+ if(!all.has(own))return ptr;
+ const kept=[];let state='other',prevNom=null;
+ for(const seg of segmentsU(text,known)){const m=mentionsU(seg,known,own);
+  if(m.has(own)&&m.size>=4){kept.push(pruneListU(seg,own,known));state='own'}
+  else if(m.has(own)){kept.push(seg);state='own'}
+  else if(m.size){state='other'}
+  else if(state==='own'){kept.push(seg)}
+  else prevNom=seg;
+  if(kept.length&&/^[\d, /]+$/.test(kept[kept.length-1])&&prevNom&&!kept.includes(prevNom))kept.splice(kept.length-1,0,prevNom)}
+ const out=kept.join(' ').trim();return out||ptr}
+function displayTextU(desc,orig,ownRaw,known){const cd=cleanForUnit(desc,ownRaw,known);
+ if(!orig||orig===desc)return cd;const co=cleanForUnit(orig,ownRaw,known);
+ if(cd.startsWith('(Batch')&&!co.startsWith('(Batch'))return co;
+ if((desc||'').length>=295&&!co.startsWith('(Batch')&&co.length>cd.length)return co;
+ return cd}
+async function doLookup(){
+ const u=document.getElementById('lookupUnit').value.trim().toLowerCase().replace(/^unit\s*/,'').replace(/^#/, '');
+ const out=document.getElementById('lookupOut');if(!u){out.innerHTML='';return}
+ out.innerHTML='<div class="meta">Loading history for unit '+esc(u)+'…</div>';
+ try{
+  if(!LOGCACHE)LOGCACHE=await gviz('Maintenance Log');
+  if(!OPENROWS)OPENROWS=await gviz('Open Issues');
+  const norm=s=>String(s||'').trim().toLowerCase();
+  const hist=LOGCACHE.filter(r=>norm(r[1])===u).slice().reverse();
+  const open=OPENROWS.filter(r=>norm(r[0])===u&&r[4]);
+  let h='<h2>Unit '+esc(u)+' — history ('+hist.length+' events)</h2>';
+  if(open.length){h+='<div class="item"><div class="title">Open now ('+open.length+')</div>'+open.map(r=>'<div style="margin-top:8px">'+esc(r[4])+'<div class="meta">'+esc(r[7]||'')+(r[5]?' · '+esc(r[5]):'')+(r[1]?' · '+esc(r[1]):'')+'</div></div>').join('')+'</div>'}
+  else h+='<div class="meta">No open items for this unit.</div>';
+  h+=hist.length?hist.map(r=>'<section class="item"><div>'+esc(displayTextU(r[4],r[7],u,new Set(LOGCACHE.map(x=>(x[1]||'').trim()).filter(Boolean).map(x=>/^\d+$/.test(x)?normU(x):x))))+'</div><div class="meta">'+esc(r[0])+(r[2]?' · '+esc(r[2]):'')+(r[5]?' · '+esc(r[5]):'')+(r[6]?' · '+esc(r[6]):'')+'</div></section>').join(''):'<div class="meta">No service history found for this unit.</div>';
+  out.innerHTML=h;
+ }catch(e){out.innerHTML='<div class="meta">Lookup failed — check connection and try again.</div>'}
+}
+document.getElementById('lookupGo').onclick=doLookup;
+document.getElementById('lookupUnit').addEventListener('keydown',e=>{if(e.key==='Enter')doLookup()});
+
+
+// Report a new problem (posts to dispatch intake endpoint, reporter = page name)
+const NEW_EXEC='https://script.google.com/macros/s/AKfycbx8Va1jQM0_r6hMWHLyhbl4nEv3HI9fh33u_eb5Fg_ujJSEVpIJxRhkcKEM_VpEnlQLpQ/exec';
+document.getElementById('newBtn').onclick=()=>{const d=document.getElementById('newProb');d.style.display=d.style.display==='none'?'block':'none';if(d.style.display==='block')document.getElementById('newUnit').focus()};
+document.getElementById('newSubmit').onclick=async()=>{
+ const unit=document.getElementById('newUnit').value.trim(),problem=document.getElementById('newProblem').value.trim(),status=document.getElementById('newStatus').value;
+ const done=document.getElementById('newDone'),btn=document.getElementById('newSubmit');
+ if(!unit||!problem){done.style.display='block';done.textContent='Enter a unit number and the problem first.';return}
+ enqueue([{type:'new',person:person,unit:unit,problem:problem,status:status||'Unknown — confirm'}]);
+ document.getElementById('newUnit').value='';document.getElementById('newProblem').value='';document.getElementById('newStatus').value='';
+ btn.disabled=true;btn.textContent='Sending…';
+ const r=await flushQueue();
+ done.style.display='block';
+ done.textContent=r.remaining?('Saved on this phone — queued, will send automatically when connection returns. (Unit '+unit+': '+problem+')'):
+  ('Reported: unit '+unit+' — '+problem+'. It is on the list now. Refreshing…');
+ btn.disabled=false;btn.textContent='Add problem';
+};
+
+window.addEventListener('beforeunload',e=>{const n=(window.__fleetUnsentCount?window.__fleetUnsentCount():0);const np=document.getElementById('newProblem');if(n||(np&&np.value.trim())){e.preventDefault();e.returnValue='You have typed updates that have NOT been sent. Tap Submit to send them, or they will stay saved on this phone.';return e.returnValue}});
+document.getElementById('refresh').onclick=()=>{const n=(window.__fleetUnsentCount?window.__fleetUnsentCount():0);if(n&&!confirm(n+' typed update'+(n===1?' is':'s are')+' NOT SENT yet. They are saved on this phone and will come back after refresh. Refresh anyway?'))return;location.reload()};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+setInterval(()=>{const any=[...document.querySelectorAll('textarea')].some(b=>b.value.trim())||document.getElementById('newUnit').value.trim()||loadQueue().length;if(!any&&!document.hidden)location.reload();},300000);/*fleet-auto-refresh*/
+showQueue();if(navigator.onLine&&loadQueue().length)setTimeout(()=>flushQueue(),500);
+</script></body></html>
