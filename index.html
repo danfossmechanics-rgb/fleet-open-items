@@ -132,6 +132,49 @@ fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&
 let LOGCACHE=null,OPENROWS=null;
 function gviz(sheet){return fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&sheet='+encodeURIComponent(sheet)+'&headers=1').then(r=>r.text()).then(t=>{const j=JSON.parse(t.substring(t.indexOf('{'),t.lastIndexOf('}')+1));return j.table.rows.map(r=>r.c.map(c=>c?(c.f||c.v||''):''))})}
 document.getElementById('lookupBtn').onclick=()=>{const d=document.getElementById('lookup');d.style.display=d.style.display==='none'?'block':'none';if(d.style.display==='block')document.getElementById('lookupUnit').focus()};
+// Display cleaning: strip other units' clauses from batch entries in lookup.
+// Mirror of hidden_files/unit-history/cleaner.py — keep in sync. Main log untouched.
+const SMALLU=new Set(['4','5','10','17','36','47','50','52','54','55','57','58','59','60','63','64','65','66','67','75','84','90','93']);
+const normU=t=>String(t).replace(/^0+(?=\d)/,'')||'0';
+function mentionsU(text,known,own){const out=new Set();if(!text)return out;
+ for(const u of known){if(!/^\d+$/.test(u)&&u.length>=4&&text.toLowerCase().includes(u.toLowerCase()))out.add(u)}
+ const re=/(?<![\d$A-Za-z])(\d{1,4})(?!\d)(?!\.\d)(?!,\d{3}\b)/g;let m;
+ while((m=re.exec(text))){const v=normU(m[1]);if(!known.has(v)||['2024','2025','2026','2027'].includes(v))continue;
+  const tail=text.slice(m.index+m[1].length,m.index+m[1].length+8).toLowerCase();
+  if([' km','km',' kms','kph',' litres',' liters',' psi','%','/hr'].some(p=>tail.startsWith(p)))continue;
+  if((SMALLU.has(v)||v.length<=2)&&v!==own){const before=text.slice(Math.max(0,m.index-12),m.index).toLowerCase();
+   const segStart=['','-','•','*'].includes(text.slice(0,m.index).trim());
+   const listCtx=/[,/]\s*$/.test(before)||/^\s*[,/]\s*\d/.test(text.slice(m.index+m[1].length));
+   if(!/(van|unit|#|dfn|uhaul|chevy|ford)\s*$/.test(before)&&!segStart&&!listCtx)continue}
+  out.add(v)}
+ return out}
+function segmentsU(text,known){let t=text.replace(/\s+(?=(?:Van|Unit)\s+\d{1,4}\b)/g,'\n');
+ const cw='at|was|is|has|had|needs?|returned|repaired|sent|dropped|picked|left|right|front|rear|heat|coolant|battery|door|seat|geo|geotab|flat|tire|brakes?|engine|transmission|oil|window|mirror|lights?|signal|horn|starter|alternator|diagnosed|reported|good|side|will|master|constant|heater|blower|abs|traction|check|monitor';
+ t=t.replace(new RegExp('\\s+(\\d{3,4})(?=\\s+(?:'+cw+')\\b)','gi'),(m,g)=>known.has(normU(g))?'\n'+g:m);
+ t=t.replace(/\b([A-Za-z)]+)\s+(\d{3,4})(?=\s+[A-Za-z])/g,(m,w,g)=>!known.has(normU(g))||['from','to','into','for','with','and','or','van','unit','the','a','in','on','at'].includes(w.toLowerCase())?m:w+'\n'+g);
+ const segs=[];for(const line of t.split(/\n+/)){const l=line.trim();if(!l)continue;
+  for(const p of l.split(/(?<=[.;])\s+(?=[A-Z0-9#])/)){if(p.trim())segs.push(p.trim())}}
+ return segs}
+function pruneListU(seg,own,known){let s=seg.replace(/(?<![\d$A-Za-z])(\d{1,4})(?!\d)(?!\.\d)(?!,\d{3}\b)/g,(m,g)=>{const v=normU(g);return v===own||!known.has(v)?m:''});
+ s=s.replace(/\s*([,/])\s*(?=[,/])/g,'').replace(/([,/])\s*([.;])/g,'$2').replace(/\s{2,}/g,' ').replace(/^[\s,/]+|[\s,/]+$/g,'');return s}
+function cleanForUnit(text,ownRaw,known){if(!text)return text;const own=/^\d+$/.test(ownRaw)?normU(ownRaw):ownRaw;
+ const all=mentionsU(text,known,own);if(![...all].some(x=>x!==own))return text;
+ const ptr='(Batch entry mentioning other units — no clause names unit '+ownRaw+'; full original in main Maintenance Log.)';
+ if(!all.has(own))return ptr;
+ const kept=[];let state='other',prevNom=null;
+ for(const seg of segmentsU(text,known)){const m=mentionsU(seg,known,own);
+  if(m.has(own)&&m.size>=4){kept.push(pruneListU(seg,own,known));state='own'}
+  else if(m.has(own)){kept.push(seg);state='own'}
+  else if(m.size){state='other'}
+  else if(state==='own'){kept.push(seg)}
+  else prevNom=seg;
+  if(kept.length&&/^[\d, /]+$/.test(kept[kept.length-1])&&prevNom&&!kept.includes(prevNom))kept.splice(kept.length-1,0,prevNom)}
+ const out=kept.join(' ').trim();return out||ptr}
+function displayTextU(desc,orig,ownRaw,known){const cd=cleanForUnit(desc,ownRaw,known);
+ if(!orig||orig===desc)return cd;const co=cleanForUnit(orig,ownRaw,known);
+ if(cd.startsWith('(Batch')&&!co.startsWith('(Batch'))return co;
+ if((desc||'').length>=295&&!co.startsWith('(Batch')&&co.length>cd.length)return co;
+ return cd}
 async function doLookup(){
  const u=document.getElementById('lookupUnit').value.trim().toLowerCase().replace(/^unit\s*/,'').replace(/^#/, '');
  const out=document.getElementById('lookupOut');if(!u){out.innerHTML='';return}
@@ -145,7 +188,7 @@ async function doLookup(){
   let h='<h2>Unit '+esc(u)+' — history ('+hist.length+' events)</h2>';
   if(open.length){h+='<div class="item"><div class="title">Open now ('+open.length+')</div>'+open.map(r=>'<div style="margin-top:8px">'+esc(r[4])+'<div class="meta">'+esc(r[7]||'')+(r[5]?' · '+esc(r[5]):'')+(r[1]?' · '+esc(r[1]):'')+'</div></div>').join('')+'</div>'}
   else h+='<div class="meta">No open items for this unit.</div>';
-  h+=hist.length?hist.map(r=>'<section class="item"><div>'+esc(r[4])+'</div><div class="meta">'+esc(r[0])+(r[2]?' · '+esc(r[2]):'')+(r[5]?' · '+esc(r[5]):'')+(r[6]?' · '+esc(r[6]):'')+'</div></section>').join(''):'<div class="meta">No service history found for this unit.</div>';
+  h+=hist.length?hist.map(r=>'<section class="item"><div>'+esc(displayTextU(r[4],r[7],u,new Set(LOGCACHE.map(x=>(x[1]||'').trim()).filter(Boolean).map(x=>/^\d+$/.test(x)?normU(x):x))))+'</div><div class="meta">'+esc(r[0])+(r[2]?' · '+esc(r[2]):'')+(r[5]?' · '+esc(r[5]):'')+(r[6]?' · '+esc(r[6]):'')+'</div></section>').join(''):'<div class="meta">No service history found for this unit.</div>';
   out.innerHTML=h;
  }catch(e){out.innerHTML='<div class="meta">Lookup failed — check connection and try again.</div>'}
 }
