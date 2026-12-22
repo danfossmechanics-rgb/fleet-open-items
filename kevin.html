@@ -181,7 +181,7 @@ function displayTextU(desc,orig,ownRaw,known){const cd=cleanForUnit(desc,ownRaw,
 
 // Current location (first line of lookup) via intake Apps Script proxy -> Geotab API.
 // Credentials live in that script's Script Properties, never in this page.
-const LOC_EXEC='https://script.google.com/macros/s/AKfycbwSNaU03i3MVbWo7u2wpkVnK89fUJ1BC589jEpWJiV8FgstScSA7GxPy47hsYduGIr15A/exec';
+const LOC_EXEC='https://script.google.com/macros/s/AKfycbxpSZ514cvAd1loZn3cHckwLMhFUc_JpWxvgDNA7QmcGtnxVwiluzVvhvjqNDd2lcQQeQ/exec';
 function fetchLocation(u){
  const el=document.getElementById('locLine'); if(!el)return;
  fetch(LOC_EXEC+'?action=location&unit='+encodeURIComponent(u)).then(r=>r.json()).then(d=>{
@@ -219,7 +219,7 @@ document.getElementById('lookupUnit').addEventListener('keydown',e=>{if(e.key===
 
 
 // Report a new problem (posts to dispatch intake endpoint, reporter = page name)
-const NEW_EXEC='https://script.google.com/macros/s/AKfycbwSNaU03i3MVbWo7u2wpkVnK89fUJ1BC589jEpWJiV8FgstScSA7GxPy47hsYduGIr15A/exec';
+const NEW_EXEC='https://script.google.com/macros/s/AKfycbxpSZ514cvAd1loZn3cHckwLMhFUc_JpWxvgDNA7QmcGtnxVwiluzVvhvjqNDd2lcQQeQ/exec';
 document.getElementById('newBtn').onclick=()=>{const d=document.getElementById('newProb');d.style.display=d.style.display==='none'?'block':'none';if(d.style.display==='block')document.getElementById('newUnit').focus()};
 document.getElementById('newSubmit').onclick=async()=>{
  const unit=document.getElementById('newUnit').value.trim(),problem=document.getElementById('newProblem').value.trim(),status=document.getElementById('newStatus').value;

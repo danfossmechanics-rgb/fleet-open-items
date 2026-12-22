@@ -14,7 +14,7 @@
 <p class="hint">Add to home screen to install: iPhone Safari → Share → Add to Home Screen. Android Chrome → Install app.</p>
 </form></main>
 <script>
-const EXEC='https://script.google.com/macros/s/AKfycbwSNaU03i3MVbWo7u2wpkVnK89fUJ1BC589jEpWJiV8FgstScSA7GxPy47hsYduGIr15A/exec';
+const EXEC='https://script.google.com/macros/s/AKfycbxpSZ514cvAd1loZn3cHckwLMhFUc_JpWxvgDNA7QmcGtnxVwiluzVvhvjqNDd2lcQQeQ/exec';
 const DEFAULT=['Richard Raynault','Cat Czabo','Christopher McGillvray','Neil Grayston','Kye Bateman','Conrad Hill',"Brendan O'Shaughnessy",'Sahil Sahil','Kelly Gray'];
 let names;try{names=JSON.parse(localStorage.getItem('dispatcher-names'))||DEFAULT}catch(e){names=DEFAULT}
 function render(){const s=document.getElementById('by');const cur=s.value||localStorage.getItem('report-name')||'';s.innerHTML='<option value="">Choose…</option>'+names.map(n=>'<option'+(n===cur?' selected':'')+'>'+n.replace(/</g,'&lt;')+'</option>').join('')}
