@@ -178,6 +178,25 @@ function displayTextU(desc,orig,ownRaw,known){const cd=cleanForUnit(desc,ownRaw,
  if(cd.startsWith('(Batch')&&!co.startsWith('(Batch'))return co;
  if((desc||'').length>=295&&!co.startsWith('(Batch')&&co.length>cd.length)return co;
  return cd}
+
+// Current location (first line of lookup) via intake Apps Script proxy -> Geotab API.
+// Credentials live in that script's Script Properties, never in this page.
+const LOC_EXEC='https://script.google.com/macros/s/AKfycbx8Va1jQM0_r6hMWHLyhbl4nEv3HI9fh33u_eb5Fg_ujJSEVpIJxRhkcKEM_VpEnlQLpQ/exec';
+function fetchLocation(u){
+ const el=document.getElementById('locLine'); if(!el)return;
+ fetch(LOC_EXEC+'?action=location&unit='+encodeURIComponent(u)).then(r=>r.json()).then(d=>{
+  if(!document.getElementById('locLine'))return;
+  if(d&&d.ok){
+   const when=d.dateTime?new Date(d.dateTime).toLocaleString('en-CA',{timeZone:'America/Vancouver',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+   const state=d.isDriving?('driving'+(d.speed?' · '+Math.round(d.speed)+' km/h':'')):'stopped';
+   const place=d.address||(d.latitude!=null?Number(d.latitude).toFixed(5)+', '+Number(d.longitude).toFixed(5):'location unknown');
+   el.innerHTML='\u{1F4CD} <b>Current location:</b> '+esc(place)+' · '+state+(when?' · last seen '+esc(when):'')+(d.isDeviceCommunicating===false?' · device not communicating':'');
+  } else if(d&&d.reason==='no_device'){ el.textContent='\u{1F4CD} Current location: no Geotab device matched for this unit.'; }
+  else if(d&&d.reason==='no_status'){ el.textContent='\u{1F4CD} Current location: Geotab has no recent position for this unit.'; }
+  else { el.textContent='\u{1F4CD} Current location: not set up yet (Geotab script update pending).'; }
+ }).catch(()=>{const e2=document.getElementById('locLine'); if(e2)e2.textContent='\u{1F4CD} Current location: could not reach Geotab.';});
+}
+
 async function doLookup(){
  const u=document.getElementById('lookupUnit').value.trim().toLowerCase().replace(/^unit\s*/,'').replace(/^#/, '');
  const out=document.getElementById('lookupOut');if(!u){out.innerHTML='';return}
@@ -188,11 +207,11 @@ async function doLookup(){
   const norm=s=>String(s||'').trim().toLowerCase();
   const hist=LOGCACHE.filter(r=>norm(r[1])===u).slice().reverse();
   const open=OPENROWS.filter(r=>norm(r[0])===u&&r[4]);
-  let h='<h2>Unit '+esc(u)+' — history ('+hist.length+' events)</h2>';
+  let h='<div id="locLine" class="item" style="font-size:17px">\u{1F4CD} <b>Current location:</b> checking Geotab…</div><h2>Unit '+esc(u)+' — history ('+hist.length+' events)</h2>';
   if(open.length){h+='<div class="item"><div class="title">Open now ('+open.length+')</div>'+open.map(r=>'<div style="margin-top:8px">'+esc(r[4])+'<div class="meta">'+esc(r[7]||'')+(r[5]?' · '+esc(r[5]):'')+(r[1]?' · '+esc(r[1]):'')+'</div></div>').join('')+'</div>'}
   else h+='<div class="meta">No open items for this unit.</div>';
   h+=hist.length?hist.map(r=>'<section class="item"><div>'+esc(displayTextU(r[4],r[7],u,new Set(LOGCACHE.map(x=>(x[1]||'').trim()).filter(Boolean).map(x=>/^\d+$/.test(x)?normU(x):x))))+'</div><div class="meta">'+esc(r[0])+(r[2]?' · '+esc(r[2]):'')+(r[5]?' · '+esc(r[5]):'')+(r[6]?' · '+esc(r[6]):'')+'</div></section>').join(''):'<div class="meta">No service history found for this unit.</div>';
-  out.innerHTML=h;
+  out.innerHTML=h; fetchLocation(u);
  }catch(e){out.innerHTML='<div class="meta">Lookup failed — check connection and try again.</div>'}
 }
 document.getElementById('lookupGo').onclick=doLookup;
