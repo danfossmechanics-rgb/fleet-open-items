@@ -10,7 +10,7 @@ localStorage.setItem('fleet-updater-name',person);
 document.getElementById('who').textContent='Updating as '+person;
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function groupOf(v){v=(v||'').toLowerCase();if(v.includes('soft'))return 'Soft Sideline';if(v.includes('sideline'))return 'Sideline';return 'Good / Unknown — confirm'}
-function vanValue(g){return g==='Sideline'?'Sideline (grounded, do not use)':g==='Soft Sideline'?'Soft Sideline (minor issue, can still be used)':'Good'}
+function vanValue(g){return g==='Sideline'?'Sideline (grounded, do not use)':g==='Soft Sideline'?'Soft Sideline (minor, safe to drive)':'Good'}
 function checkDate(issue){const m=String(issue).match(/check (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})/i);if(!m)return null;const months={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};const now=new Date();let d=new Date(now.getFullYear(),months[m[1].toLowerCase()],parseInt(m[2]));if(d<new Date(now.getFullYear(),now.getMonth(),now.getDate())-86400000*180)d.setFullYear(d.getFullYear()+1);return d}
 function render(rows,live){
  const today=new Date();today.setHours(0,0,0,0);
@@ -57,17 +57,26 @@ async function fetchTimeout(url,opts,ms){
  try{return await fetch(url,Object.assign({},opts,c?{signal:c.signal}:{}))}
  finally{if(t)clearTimeout(t)}
 }
+// Google Forms rejects (HTTP 400, invisible under no-cors) any choice value
+// that is not character-for-character one of the form's options. Normalize
+// every queued update at send time so old queued items are rescued too.
+function formVan(v){v=String(v||'').toLowerCase();return v.includes('soft')?'Soft Sideline (minor, safe to drive)':v.includes('sideline')?'Sideline (grounded, do not use)':'Good'}
+const FORM_SHOPS=['Legacy','Aaras','Integra Tire',"Shane's",'CAR',"Den's Autobody",'Alberni Automatic','Ocean Track Auto','Bumper to Bumper','Jiffy Lube','Cowichan Auto','Sunshine Mountain Ford','Roadrunner Auto Glass','Georgia Straight Towing','Lordco','Mack','Mid Island Towing','AB Alternators','Laird Wheaton GM','Steve Marshall Ford','Fountain Tire','CTS (Comox)','Other / not sent to shop'];
+function formShop(s){s=String(s||'').trim();if(!s)return 'Other / not sent to shop';if(s==='CTS')return 'CTS (Comox)';const hit=FORM_SHOPS.find(x=>x.toLowerCase()===s.toLowerCase());return hit||'Other / not sent to shop'}
+const FORM_PEOPLE=['Kevin Patton','Robert Potts','Josiah Green','Dimitri Gouvatsos','Tanner Smalley','David Johnston','Neil Grayston','Conrad Hill','Richard Raynault','Kelly Gray'];
+function formPerson(p){p=String(p||'').trim();return FORM_PEOPLE.includes(p)?p:'Robert Potts'}
 async function sendQueued(it){
  if(it.type==='new'){
   await fetchTimeout(NEW_EXEC,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'newIssue',unit:it.unit,problem:it.problem,reporter:it.person||person,vanStatus:it.status||'Unknown — confirm',where:''})});
  }else{
-  const fields={'entry.1541208139':it.person||person,'entry.705133807':it.unit,'entry.1524268985':it.issue,'entry.988634117':'Other','entry.600746024':it.van,'entry.776779809':it.shop,'entry.737226003':it.notes};
+  const shop=formShop(it.shop);const notes=(shop==='Other / not sent to shop'&&it.shop&&it.shop!=='Other / not sent to shop')?(it.notes+' (shop: '+it.shop+')'):it.notes;
+  const fields={'entry.1541208139':formPerson(it.person||person),'entry.705133807':it.unit,'entry.1524268985':it.issue,'entry.988634117':'Other','entry.600746024':formVan(it.van),'entry.776779809':shop,'entry.737226003':notes};
   await fetchTimeout('https://docs.google.com/forms/d/e/1FAIpQLSeLjhleMqraATGIvYQZBoHWMUFG791ZXSxzl37x_-Hqnb31rw/formResponse',{method:'POST',mode:'no-cors',body:new URLSearchParams(fields)});
  }
 }
 async function flushQueueInner(){
- let sent=0;
- if(!navigator.onLine){showQueue();return{sent:0,remaining:loadQueue().length}}
+ let sent=0;const sentKeys=[];
+ if(!navigator.onLine){showQueue();return{sent:0,sentKeys:sentKeys,remaining:loadQueue().length}}
  queueSending=true;showQueue();
  try{
   while(true){
@@ -79,24 +88,25 @@ async function flushQueueInner(){
     if(j>=0){q2[j].attempts=(q2[j].attempts||0)+1;q2[j].lastTry=Date.now();saveQueue(q2)}
     break;
    }
-   sent++;
+   sent++;sentKeys.push(queueKey(it));
    // Remove only the item just sent; preserve anything queued meanwhile.
    saveQueue(loadQueue().filter(x=>queueKey(x)!==queueKey(it)));
+   if(loadQueue().length)await new Promise(r=>setTimeout(r,350));
   }
  }finally{queueSending=false}
  const remaining=loadQueue().length;
  if(sent&&!remaining){
   showQueue('✓ Sent '+sent+' queued update'+(sent===1?'':'s')+'. Refreshing…');
-  const typing=[...document.querySelectorAll('textarea')].some(b=>b.value.trim())||document.getElementById('newUnit').value.trim();
+  const typing=[...document.querySelectorAll('textarea[data-unit]')].some(b=>b.value.trim()&&!sentKeys.includes('update|'+b.dataset.unit+'|'+b.dataset.issue))||document.getElementById('newProblem').value.trim()||document.getElementById('newUnit').value.trim();
   if(!typing)setTimeout(()=>location.reload(),2500);
  }else if(sent){showQueue()}
  else showQueue();
- return{sent:sent,remaining:remaining};
+ return{sent:sent,sentKeys:sentKeys,remaining:remaining};
 }
 function flushQueue(){
  if(flushPromise)return flushPromise;
  const run=()=> (navigator.locks&&navigator.locks.request)?navigator.locks.request('fleet-offline-queue',flushQueueInner):flushQueueInner();
- flushPromise=Promise.resolve().then(run).catch(()=>({sent:0,remaining:loadQueue().length})).finally(()=>{flushPromise=null});
+ flushPromise=Promise.resolve().then(run).catch(()=>({sent:0,sentKeys:[],remaining:loadQueue().length})).finally(()=>{flushPromise=null});
  return flushPromise;
 }
 window.addEventListener('online',()=>flushQueue());
@@ -118,9 +128,12 @@ function bind(){
  btn.onclick=async()=>{
   const list=changed();if(!list.length)return;
   enqueue(list.map(b=>({type:'update',person:person,unit:b.dataset.unit,issue:b.dataset.issue,shop:b.dataset.shop,van:b.dataset.van,notes:b.value.trim()})));
-  list.forEach(b=>b.value='');update();
+  // Keep typed drafts until their item is actually sent; anything still
+  // queued stays visible as NOT SENT instead of being silently cleared.
   btn.disabled=true;btn.textContent='Sending…';
   const r=await flushQueue();
+  const sentSet=new Set(r.sentKeys||[]);
+  list.forEach(b=>{if(sentSet.has('update|'+b.dataset.unit+'|'+b.dataset.issue))b.value=''});
   const d=document.getElementById('done');d.style.display='block';
   d.textContent=r.remaining?('Saved on this phone — '+r.remaining+' queued, will send automatically when connection returns.'):
    ('Sent '+r.sent+' update'+(r.sent===1?'':'s')+'. Refreshing…');
