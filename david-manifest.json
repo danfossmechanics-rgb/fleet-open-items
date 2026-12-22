@@ -1,7 +1,7 @@
 {
   "name": "Fleet Open Items",
   "short_name": "Fleet Items",
-  "start_url": "david.html",
+  "start_url": "david-johnston.html",
   "scope": ".",
   "display": "standalone",
   "background_color": "#ffffff",

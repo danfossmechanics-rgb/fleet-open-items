@@ -1,7 +1,7 @@
 {
   "name": "Fleet Open Items",
   "short_name": "Fleet Items",
-  "start_url": "kelly.html",
+  "start_url": "kelly-gray.html",
   "scope": ".",
   "display": "standalone",
   "background_color": "#ffffff",

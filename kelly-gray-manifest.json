@@ -1,0 +1,41 @@
+{
+  "name": "Fleet Open Items",
+  "short_name": "Fleet Items",
+  "start_url": "kelly-gray.html",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#176b3a",
+  "icons": [
+    {
+      "src": "https://lh3.googleusercontent.com/d/1WPgdQWBDtTU3WdjGHYq4hOpP4sDri6ur=w192",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://lh3.googleusercontent.com/d/1cBK0x26eWqQ7DA72EAlgRmklMtGn_l0t=w512",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://lh3.googleusercontent.com/d/15khUq7xAhoImmVhxYCRnNc1GN7rJaY0b=w180",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "name": "Fleet Open Items",
   "short_name": "Fleet Items",
-  "start_url": "josiah.html",
+  "start_url": "josiah-green.html",
   "scope": ".",
   "display": "standalone",
   "background_color": "#ffffff",
