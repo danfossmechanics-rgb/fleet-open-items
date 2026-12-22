@@ -23,7 +23,7 @@ button:disabled{opacity:.45;cursor:default}.hint{color:#5a6b5e;font-size:14px;ma
 <script>
 const DEFAULT_NAMES=['Richard Raynault','Cat Czabo','Christopher McGillvray','Neil Grayston','Kye Bateman','Conrad Hill',"Brendan O'Shaughnessy",'Sahil Sahil'];
 let names;try{names=JSON.parse(localStorage.getItem('dispatcher-names'))||DEFAULT_NAMES}catch(e){names=DEFAULT_NAMES}
-const EXEC='https://script.google.com/macros/s/AKfycbzLhTDonqbWhoeSL1uGzt_9sXP29UeQoBQjB3pO9rPk_UgCmDa58qneupBnVtZ1rNkCqw/exec';function syncNames(action,name){fetch(EXEC,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,name})}).catch(()=>{})}
+const EXEC='https://script.google.com/macros/s/AKfycbwSNaU03i3MVbWo7u2wpkVnK89fUJ1BC589jEpWJiV8FgstScSA7GxPy47hsYduGIr15A/exec';function syncNames(action,name){fetch(EXEC,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,name})}).catch(()=>{})}
 function saveNames(){localStorage.setItem('dispatcher-names',JSON.stringify(names));renderNames()}
 function renderNames(){const sel=document.getElementById('by');const cur=sel.value;sel.innerHTML='<option value="">Choose…</option>'+names.map(n=>'<option>'+n.replace(/</g,'&lt;')+'</option>').join('');sel.value=cur;
  document.getElementById('names').innerHTML=names.map((n,i)=>'<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #e3eae3"><span>'+n.replace(/</g,'&lt;')+'</span><button type="button" data-del="'+i+'" style="margin:0;width:auto;padding:6px 12px;font-size:14px">Remove</button></div>').join('');
