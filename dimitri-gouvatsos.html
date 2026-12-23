@@ -17,8 +17,9 @@ function bulkOf(r){const issue=String(r[4]||'').trim(),reporter=String(r[6]||'')
  if(/^(geotab gps device not reporting|no geotab gps device matched)\b/i.test(issue))return 'gps';
  if(reporter==='geotab'&&/^geotab fault\b/i.test(issue))return 'faults';
  return null}
+let softOpen=false;
 function bulkOpenState(){try{return JSON.parse(sessionStorage.getItem('fleet-bulk-open')||'{}')}catch(e){return{}}}
-function setBulkOpen(key,open){const state=bulkOpenState();state[key]=!!open;try{sessionStorage.setItem('fleet-bulk-open',JSON.stringify(state))}catch(e){}const body=document.querySelector('[data-bulk-body="'+key+'"]'),btn=document.querySelector('[data-bulk-toggle="'+key+'"]');if(!body||!btn)return;body.style.display=open?'block':'none';btn.setAttribute('aria-expanded',open?'true':'false');const arrow=btn.querySelector('.bulkArrow');if(arrow)arrow.textContent=open?'▾':'▸'}
+function setBulkOpen(key,open){if(key==='soft'){softOpen=!!open}else{const state=bulkOpenState();state[key]=!!open;try{sessionStorage.setItem('fleet-bulk-open',JSON.stringify(state))}catch(e){}}const body=document.querySelector('[data-bulk-body="'+key+'"]'),btn=document.querySelector('[data-bulk-toggle="'+key+'"]');if(!body||!btn)return;body.style.display=open?'block':'none';btn.setAttribute('aria-expanded',open?'true':'false');const arrow=btn.querySelector('.bulkArrow');if(arrow)arrow.textContent=open?'▾':'▸'}
 function render(rows,live){
  const today=new Date();today.setHours(0,0,0,0);
  let snoozed=0;const groups={'Sideline':[],'Soft Sideline':[],'Good / Unknown — confirm':[]};
@@ -31,7 +32,7 @@ function render(rows,live){
  let html='';
  const openState=bulkOpenState();
  if(groups['Sideline'].length){html+='<h2>Sideline — hard ('+groups['Sideline'].length+')</h2>';groups['Sideline'].forEach(r=>{html+=itemHtml(r,null)})}
- if(groups['Soft Sideline'].length){const open=!!openState['soft'];
+ if(groups['Soft Sideline'].length){const open=softOpen;
   html+='<h2 class="bulkHead"><button type="button" class="bulkToggle" data-bulk-toggle="soft" aria-expanded="'+(open?'true':'false')+'"><span class="bulkArrow">'+(open?'▾':'▸')+'</span> Soft Sideline ('+groups['Soft Sideline'].length+') <span class="bulkTyped" data-bulk-typed="soft"></span></button></h2>';
   html+='<div class="bulkBody" data-bulk-body="soft" style="display:'+(open?'block':'none')+'">';
   groups['Soft Sideline'].forEach(r=>{html+=itemHtml(r,'soft')});
