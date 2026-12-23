@@ -45,6 +45,7 @@ function build(rows){
   const v=r.map(x=>x==null?'':String(x));
   const a=v[0], joined=v.join('').trim();
   if(!joined){tr(td('',10,'#ffffff','#000',false,'left'));continue;}
+  if(a.startsWith('Maintenance Department Summary')){tr(td(a,10,'#ffff00','#000',true,'center'));continue;}
   // Various repairs / to-be-sent block: label in A, text in C
   if(a==='VARIOUS REPAIRS'||a==='TO BE SENT TO SHOP'){
     mode='various';tr(td(a,2,'#ff9900','#000',true,'left')+td(v[2]||'VAN',8,'#ff9900','#000',true,'center'));continue;}
