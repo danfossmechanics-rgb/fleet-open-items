@@ -23,12 +23,14 @@ function setBulkOpen(key,open){if(key==='soft'){softOpen=!!open}else{const state
 function render(rows,live){
  const today=new Date();today.setHours(0,0,0,0);
  let snoozed=0;const groups={'Sideline':[],'Soft Sideline':[],'Good / Unknown — confirm':[]};
+ const mainStatus={};rows.forEach(r=>{if(!r[0]||!r[4])return;const g=groupOf(r[7]);const rank=g==='Sideline'?3:g==='Soft Sideline'?2:1;const cur=mainStatus[r[0]];if(!cur||rank>cur.rank)mainStatus[r[0]]={rank:rank,label:g==='Sideline'?'Hard Sideline':g}});
+ function mainStatusLabel(r){const m=mainStatus[r[0]];if(m&&m.rank>1)return m.label;const v=String(r[7]||'').toLowerCase();return v.includes('good')?'Good':'Unknown — confirm'}
  const bulk={'oil':[],'faults':[],'gps':[]};
  rows.forEach(r=>{if(!r[0]||!r[4])return;const cd=checkDate(r[4]);if(cd&&cd>today){snoozed++;return}const b=bulkOf(r);if(b)bulk[b].push(r);else groups[groupOf(r[7])].push(r)});
  const total=rows.filter(r=>r[0]&&r[4]).length,shown=total-snoozed;
  document.getElementById('summary').textContent=shown+' problems to update · '+snoozed+' snoozed · '+total+' total'+(live?' · live from database':' · saved copy (live load failed)')+'. Leave unchanged items blank. Give an expected date and I will snooze it until then.';
  function itemHtml(r,bulkKey){const g=groupOf(r[7]);const last=r[1]?new Date(r[1]):null;const stale=last&&(today-last)>7*86400000;const cd=checkDate(r[4]);const due=cd&&cd<=today;
-  return '<section class="item"><div class="title">Unit '+esc(r[0])+' — '+esc(r[4])+'</div><div class="meta">'+esc(r[7]||'Unknown')+(r[5]?' · Shop: '+esc(r[5]):'')+(r[1]?' · Last update: '+esc(r[1]):'')+(stale?' · <span class="stale">stale &gt;7 days</span>':'')+(due?' · <strong>Due for check</strong>':'')+'</div><textarea rows="2" placeholder="Type update in plain English…" data-unit="'+esc(r[0])+'" data-issue="'+esc(r[4])+'" data-shop="'+esc(r[5]||'Other / not sent to shop')+'" data-van="'+vanValue(g)+'"'+(bulkKey?' data-bulk="'+bulkKey+'"':'')+'></textarea><div class="notsent">● NOT SENT — typed on this phone only. Tap Submit to send it.</div></section>'}
+  return '<section class="item"><div class="title">Unit '+esc(r[0])+(g==='Good / Unknown — confirm'?' ['+esc(mainStatusLabel(r))+'] - ':' — ')+esc(r[4])+'</div><div class="meta">'+esc(r[7]||'Unknown')+(r[5]?' · Shop: '+esc(r[5]):'')+(r[1]?' · Last update: '+esc(r[1]):'')+(stale?' · <span class="stale">stale &gt;7 days</span>':'')+(due?' · <strong>Due for check</strong>':'')+'</div><textarea rows="2" placeholder="Type update in plain English…" data-unit="'+esc(r[0])+'" data-issue="'+esc(r[4])+'" data-shop="'+esc(r[5]||'Other / not sent to shop')+'" data-van="'+vanValue(g)+'"'+(bulkKey?' data-bulk="'+bulkKey+'"':'')+'></textarea><div class="notsent">● NOT SENT — typed on this phone only. Tap Submit to send it.</div></section>'}
  let html='';
  const openState=bulkOpenState();
  if(groups['Sideline'].length){html+='<h2>Sideline — hard ('+groups['Sideline'].length+')</h2>';groups['Sideline'].forEach(r=>{html+=itemHtml(r,null)})}
