@@ -32,12 +32,12 @@ function render(rows,live){
  let html='';
  const openState=bulkOpenState();
  if(groups['Sideline'].length){html+='<h2>Sideline — hard ('+groups['Sideline'].length+')</h2>';groups['Sideline'].forEach(r=>{html+=itemHtml(r,null)})}
+ if(groups['Good / Unknown — confirm'].length){html+='<h2>Good / Unknown — confirm ('+groups['Good / Unknown — confirm'].length+')</h2>';groups['Good / Unknown — confirm'].forEach(r=>{html+=itemHtml(r,null)})}
  if(groups['Soft Sideline'].length){const open=softOpen;
   html+='<h2 class="bulkHead"><button type="button" class="bulkToggle" data-bulk-toggle="soft" aria-expanded="'+(open?'true':'false')+'"><span class="bulkArrow">'+(open?'▾':'▸')+'</span> Soft Sideline ('+groups['Soft Sideline'].length+') <span class="bulkTyped" data-bulk-typed="soft"></span></button></h2>';
   html+='<div class="bulkBody" data-bulk-body="soft" style="display:'+(open?'block':'none')+'">';
   groups['Soft Sideline'].forEach(r=>{html+=itemHtml(r,'soft')});
   html+='</div>';}
- if(groups['Good / Unknown — confirm'].length){html+='<h2>Good / Unknown — confirm ('+groups['Good / Unknown — confirm'].length+')</h2>';groups['Good / Unknown — confirm'].forEach(r=>{html+=itemHtml(r,null)})}
  const bulkLabels={'oil':'Oil overdue','faults':'Geotab faults','gps':'Geotab GPS'};
  for(const key of ['oil','faults','gps']){
   if(!bulk[key].length)continue;const open=!!openState[key];
