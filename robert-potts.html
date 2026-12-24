@@ -11,14 +11,15 @@ document.getElementById('who').textContent='Updating as '+person;
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function groupOf(v){v=(v||'').toLowerCase();if(v.includes('soft'))return 'Soft Sideline';if(v.includes('sideline'))return 'Sideline';return 'Good / Unknown — confirm'}
 function vanValue(g){return g==='Sideline'?'Sideline (grounded, do not use)':g==='Soft Sideline'?'Soft Sideline (minor, safe to drive)':'Good'}
-function checkDate(issue){const m=String(issue).match(/check (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})/i);if(!m)return null;const months={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};const now=new Date();let d=new Date(now.getFullYear(),months[m[1].toLowerCase()],parseInt(m[2]));if(d<new Date(now.getFullYear(),now.getMonth(),now.getDate())-86400000*180)d.setFullYear(d.getFullYear()+1);return d}
+function checkDate(issue){const m=String(issue).match(/\(check (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{1,2})/i);if(!m)return null;const months={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};const now=new Date();let d=new Date(now.getFullYear(),months[m[1].toLowerCase()],parseInt(m[2]));if(d<new Date(now.getFullYear(),now.getMonth(),now.getDate())-86400000*180)d.setFullYear(d.getFullYear()+1);return d}
 function bulkOf(r){const issue=String(r[4]||'').trim(),reporter=String(r[6]||'').trim().toLowerCase();
  if(/^oil change overdue\b/i.test(issue))return 'oil';
  if(/^(geotab gps device not reporting|no geotab gps device matched)\b/i.test(issue))return 'gps';
  if(reporter==='geotab'&&/^geotab fault\b/i.test(issue))return 'faults';
  return null}
-function isTpms(r){const issue=String(r[4]||'').trim();const g=groupOf(r[7]);if(g==='Sideline')return false;
- const escalated=/\b(leak|leaking|flat tire|puncture|nail in|extreme|do not drive|not driveable|undriveable|same tire)\b/i.test(issue)||/repeat(ed)?\s+(low|leak)/i.test(issue);
+function isTpms(r){const issue=String(r[4]||'').trim();const g=groupOf(r[7]);
+ const cleaned=issue.replace(/visual extreme-low check[^.;]*/gi,'').replace(/escalate if[^.;]*/gi,'').replace(/[^.;]*\b(if|unless|watch for)\b[^.;]*/gi,'');
+ const escalated=/\b(leak|leaking|flat tire|puncture|nail in|extreme|do not drive|not driveable|undriveable|same tire)\b/i.test(cleaned)||/repeat(ed)?\s+(low|leak)/i.test(cleaned);
  if(/^tpms\s*[-—:]/i.test(issue))return !(g==='Soft Sideline'&&escalated);
  if(!/\b(tpms|tire pressure|tyre pressure|tire sensor|tyre sensor|tire monitoring|tyre monitoring)\b/i.test(issue))return false;
  if(escalated)return false;
@@ -28,13 +29,13 @@ function bulkOpenState(){try{return JSON.parse(sessionStorage.getItem('fleet-bul
 function setBulkOpen(key,open){if(key==='soft'||key==='tpms'){if(key==='soft')softOpen=!!open;else tpmsOpen=!!open}else{const state=bulkOpenState();state[key]=!!open;try{sessionStorage.setItem('fleet-bulk-open',JSON.stringify(state))}catch(e){}}const body=document.querySelector('[data-bulk-body="'+key+'"]'),btn=document.querySelector('[data-bulk-toggle="'+key+'"]');if(!body||!btn)return;body.style.display=open?'block':'none';btn.setAttribute('aria-expanded',open?'true':'false');const arrow=btn.querySelector('.bulkArrow');if(arrow)arrow.textContent=open?'▾':'▸'}
 function render(rows,live){
  const today=new Date();today.setHours(0,0,0,0);
- let snoozed=0;const groups={'Sideline':[],'Soft Sideline':[],'Good / Unknown — confirm':[]};
+ let snoozed=0,tpmsTotal=0;const groups={'Sideline':[],'Soft Sideline':[],'Good / Unknown — confirm':[]};
  const mainStatus={};rows.forEach(r=>{if(!r[0]||!r[4]||isTpms(r))return;const g=groupOf(r[7]);const rank=g==='Sideline'?3:g==='Soft Sideline'?2:1;const cur=mainStatus[r[0]];const good=String(r[7]||'').toLowerCase().includes('good');if(!cur||rank>cur.rank||(rank===1&&cur.rank===1&&good))mainStatus[r[0]]={rank:rank,label:g==='Sideline'?'Hard Sideline':g==='Soft Sideline'?'Soft Sideline':(good?'Good':'Unknown — confirm')}});
  function mainStatusLabel(r){const m=mainStatus[r[0]];if(m&&m.rank>1)return m.label;if(isTpms(r)){if(m)return m.label;return String(r[7]||'').toLowerCase().includes('unknown')?'Unknown — confirm':'Good'}const v=String(r[7]||'').toLowerCase();return v.includes('good')?'Good':'Unknown — confirm'}
  const bulk={'oil':[],'faults':[],'gps':[],'tpms':[]};
- rows.forEach(r=>{if(!r[0]||!r[4])return;const cd=checkDate(r[4]);if(cd&&cd>today){snoozed++;return}const b=isTpms(r)?'tpms':bulkOf(r);if(b)bulk[b].push(r);else groups[groupOf(r[7])].push(r)});
- const total=rows.filter(r=>r[0]&&r[4]).length,shown=total-snoozed;
- document.getElementById('summary').textContent=(shown-bulk.tpms.length)+' problems to update · '+(bulk.tpms.length?bulk.tpms.length+' TPMS · ':'')+snoozed+' snoozed · '+total+' total'+(live?' · live from database':' · saved copy (live load failed)')+'. Leave unchanged items blank. Give an expected date and I will snooze it until then.';
+ rows.forEach(r=>{if(!r[0]||!r[4])return;const tp=isTpms(r);if(tp)tpmsTotal++;const cd=checkDate(r[4]);if(cd&&cd>today){if(!tp)snoozed++;return}const b=tp?'tpms':bulkOf(r);if(b)bulk[b].push(r);else groups[groupOf(r[7])].push(r)});
+ const total=rows.filter(r=>r[0]&&r[4]).length,shown=total-snoozed-tpmsTotal;
+ document.getElementById('summary').textContent=shown+' problems to update · '+(tpmsTotal?tpmsTotal+' TPMS · ':'')+snoozed+' snoozed · '+total+' total'+(live?' · live from database':' · saved copy (live load failed)')+'. Leave unchanged items blank. Give an expected date and I will snooze it until then.';
  function itemHtml(r,bulkKey){const g=groupOf(r[7]);const last=r[1]?new Date(r[1]):null;const stale=last&&(today-last)>7*86400000;const cd=checkDate(r[4]);const due=cd&&cd<=today;
   return '<section class="item"><div class="title">Unit '+esc(r[0])+(g==='Good / Unknown — confirm'||bulkKey==='tpms'?' ['+esc(mainStatusLabel(r))+'] - ':' — ')+esc(r[4])+'</div><div class="meta">'+esc(r[7]||'Unknown')+(r[5]?' · Shop: '+esc(r[5]):'')+(r[1]?' · Last update: '+esc(r[1]):'')+(stale?' · <span class="stale">stale &gt;7 days</span>':'')+(due?' · <strong>Due for check</strong>':'')+'</div><textarea rows="2" placeholder="Type update in plain English…" data-unit="'+esc(r[0])+'" data-issue="'+esc(r[4])+'" data-shop="'+esc(r[5]||'Other / not sent to shop')+'" data-van="'+vanValue(g)+'"'+(bulkKey?' data-bulk="'+bulkKey+'"':'')+'></textarea><div class="notsent">● NOT SENT — typed on this phone only. Tap Submit to send it.</div></section>'}
  let html='';
