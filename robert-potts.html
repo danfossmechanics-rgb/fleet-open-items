@@ -156,10 +156,10 @@ setInterval(()=>{if(loadQueue().length)flushQueue()},30000);
 function bind(){
  const boxes=[...document.querySelectorAll('textarea[data-unit]')],btn=document.getElementById('submit');
  const KEY='fleet-live-updates';let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
- boxes.forEach(b=>{b.value=saved[b.dataset.unit+'|'+b.dataset.issue]||'';b.addEventListener('input',update)});
+ boxes.forEach(b=>{b.value=saved[b.dataset.unit+'|'+b.dataset.issue]||'';b.addEventListener('input',()=>{boxes.forEach(o=>{if(o!==b&&o.dataset.unit===b.dataset.unit&&o.dataset.issue===b.dataset.issue)o.value=b.value});update()})});
  boxes.forEach(b=>{if(b.value.trim()&&b.dataset.bulk)setBulkOpen(b.dataset.bulk,true)});
- function changed(){return boxes.filter(b=>b.value.trim())}
- function update(){const d={};boxes.forEach(b=>{const has=!!b.value.trim();if(has)d[b.dataset.unit+'|'+b.dataset.issue]=b.value;b.classList.toggle('unsent',has);const badge=b.parentElement.querySelector('.notsent');if(badge)badge.style.display=has?'block':'none'});localStorage.setItem(KEY,JSON.stringify(d));const n=changed().length;btn.textContent='Submit '+n+'/'+boxes.length;btn.disabled=!n;document.querySelectorAll('[data-bulk-typed]').forEach(el=>{const c=boxes.filter(b=>b.dataset.bulk===el.dataset.bulkTyped&&b.value.trim()).length;el.textContent=c?('· '+c+' typed NOT SENT'):''});const banner=document.getElementById('unsentStatus');if(banner){banner.style.display=n?'block':'none';document.getElementById('unsentText').textContent=n?('⚠ '+n+' typed update'+(n===1?'':'s')+' NOT SENT yet — saved on this phone. Tap Submit to send.'):''}}
+ function changed(){const seen=new Set();return boxes.filter(b=>{const k=b.dataset.unit+'|'+b.dataset.issue;if(!b.value.trim()||seen.has(k))return false;seen.add(k);return true})}
+ function update(){const d={};boxes.forEach(b=>{const has=!!b.value.trim();if(has)d[b.dataset.unit+'|'+b.dataset.issue]=b.value;b.classList.toggle('unsent',has);const badge=b.parentElement.querySelector('.notsent');if(badge)badge.style.display=has?'block':'none'});localStorage.setItem(KEY,JSON.stringify(d));const n=changed().length;btn.textContent='Submit '+n+'/'+new Set(boxes.map(b=>b.dataset.unit+'|'+b.dataset.issue)).size;btn.disabled=!n;document.querySelectorAll('[data-bulk-typed]').forEach(el=>{const c=boxes.filter(b=>b.dataset.bulk===el.dataset.bulkTyped&&b.value.trim()).length;el.textContent=c?('· '+c+' typed NOT SENT'):''});const banner=document.getElementById('unsentStatus');if(banner){banner.style.display=n?'block':'none';document.getElementById('unsentText').textContent=n?('⚠ '+n+' typed update'+(n===1?'':'s')+' NOT SENT yet — saved on this phone. Tap Submit to send.'):''}}
  window.__fleetUnsentCount=()=>changed().length;
  const clearBtn=document.getElementById('clearTyped');
  if(clearBtn)clearBtn.onclick=()=>{if(!changed().length)return;if(confirm('Clear all typed updates that have not been sent?')){boxes.forEach(b=>b.value='');update()}};
@@ -260,11 +260,17 @@ async function doLookup(){
   const norm=s=>String(s||'').trim().toLowerCase();
   const hist=LOGCACHE.filter(r=>norm(r[1])===u).slice().reverse();
   const open=OPENROWS.filter(r=>norm(r[0])===u&&r[4]);
-  let h='<div id="locLine" class="item" style="font-size:17px">\u{1F4CD} <b>Current location:</b> checking Geotab…</div><h2>Unit '+esc(u)+' — history ('+hist.length+' events)</h2>';
-  if(open.length){h+='<div class="item"><div class="title">Open now ('+open.length+')</div>'+open.map(r=>'<div style="margin-top:8px">'+esc(r[4])+'<div class="meta">'+esc(r[7]||'')+(r[5]?' · '+esc(r[5]):'')+(r[1]?' · '+esc(r[1]):'')+'</div></div>').join('')+'</div>'}
+  let h='<div id="locLine" class="item" style="font-size:17px">\u{1F4CD} <b>Current location:</b> checking Geotab…</div>';
+  // All open action items for this unit first, in the same card format as
+  // the main board, so every defect can be updated in one place.
+  h+='<h2>Unit '+esc(u)+' — open action items ('+open.length+')</h2>';
+  if(open.length){const today=new Date();today.setHours(0,0,0,0);
+   h+=open.map(r=>{const g=groupOf(r[7]);const last=r[1]?new Date(r[1]):null;const stale=last&&(today-last)>7*86400000;const cd=checkDate(r[4]);const due=cd&&cd<=today;const snoozed=cd&&cd>today;
+    return '<section class="item"><div class="title">Unit '+esc(r[0])+' — '+esc(r[4])+'</div><div class="meta">'+esc(r[7]||'Unknown')+(r[5]?' · Shop: '+esc(r[5]):'')+(r[1]?' · Last update: '+esc(r[1]):'')+(stale?' · <span class="stale">stale &gt;7 days</span>':'')+(due?' · <strong>Due for check</strong>':'')+(snoozed?' · snoozed until check date':'')+(isTpms(r)?' · TPMS':'')+'</div><textarea rows="2" placeholder="Type update in plain English…" data-unit="'+esc(r[0])+'" data-issue="'+esc(r[4])+'" data-shop="'+esc(r[5]||'Other / not sent to shop')+'" data-van="'+vanValue(g)+'"></textarea><div class="notsent">● NOT SENT — typed on this phone only. Tap Submit to send it.</div></section>'}).join('')}
   else h+='<div class="meta">No open items for this unit.</div>';
+  h+='<h2>Unit '+esc(u)+' — service history ('+hist.length+' events)</h2>';
   h+=hist.length?hist.map(r=>'<section class="item"><div>'+esc(displayTextU(r[4],r[7],u,new Set(LOGCACHE.map(x=>(x[1]||'').trim()).filter(Boolean).map(x=>/^\d+$/.test(x)?normU(x):x))))+'</div><div class="meta">'+esc(r[0])+(r[2]?' · '+esc(r[2]):'')+(r[5]?' · '+esc(r[5]):'')+(r[6]?' · '+esc(r[6]):'')+'</div></section>').join(''):'<div class="meta">No service history found for this unit.</div>';
-  out.innerHTML=h;window.scrollTo(0,keepY);fetchLocation(u);
+  out.innerHTML=h;bind();window.scrollTo(0,keepY);fetchLocation(u);
  }catch(e){out.innerHTML='<div class="meta">Lookup failed — check connection and try again.</div>'}
 }
 document.getElementById('lookupGo').onclick=doLookup;
