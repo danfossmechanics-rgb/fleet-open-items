@@ -395,9 +395,8 @@ showQueue();if(navigator.onLine&&loadQueue().length)setTimeout(()=>flushQueue(),
    btn.textContent=(active?'Undelegate: ':'Delegate: ')+sec;
    btn.classList.toggle('btnUndelegate',!!active);
    if(CONFIRMER){
-    const own=(ME==='Neil Grayston'&&sec==='Dispatch')||(ME==='Conrad Hill'&&sec==='Warehouse');
-    btn.disabled=!(active&&own);
-    btn.title=active&&!own?('Delegated to '+sec+' — undelegate is for that section, or ask Robert/Kevin'):!d?'Not delegated — Robert/Kevin delegate items':'';
+    btn.disabled=false;
+    btn.title=active?'Tap to undelegate':'Tap to delegate to '+sec;
    }else{btn.disabled=false;btn.title=active?'Tap to undelegate':'Tap to delegate to '+sec}
   });
   if(!a){b.style.display='none';b.textContent='';return}
@@ -455,11 +454,12 @@ showQueue();if(navigator.onLine&&loadQueue().length)setTimeout(()=>flushQueue(),
    mk('Confirmed Done','btnDone',()=>{
     if(confirm('Confirmed Done — Unit '+ta.dataset.unit+'?\n\n'+ta.dataset.issue+'\n\nOnly confirm if the oil change / repair is actually done.'))doAction(ta,'confirmed_done');
    },!ok,hard?'Hard sideline: mechanic (Robert/Kevin) must close':'');
-   ['Dispatch','Warehouse'].forEach(sec=>{
+   // Neil IS Dispatch: only Warehouse toggle. Conrad: only Dispatch toggle.
+   [(ME==='Neil Grayston'?'Warehouse':'Dispatch')].forEach(sec=>{
     const b=mk('Delegate: '+sec,sec==='Dispatch'?'btnDispatch':'btnWarehouse',()=>{
      const d=delegated[keyOf(ta)];
-     if(d&&d.to===sec)doAction(ta,'undelegate');
-    },true,'Not delegated');b.dataset.section=sec;
+     doAction(ta,d&&d.to===sec?'undelegate':sec==='Dispatch'?'delegate_dispatch':'delegate_warehouse');
+    });b.dataset.section=sec;
    });
    if(hard){const n=document.createElement('div');n.className='meta';n.style.marginTop='6px';n.textContent='Hard sideline — Confirmed Done disabled. Closing needs Robert or Kevin; type an update instead.';card.appendChild(n)}
   }
