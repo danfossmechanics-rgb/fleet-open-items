@@ -1,5 +1,20 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fleet open items — daily update</title><link rel="manifest" href="conrad-hill-manifest.json"><meta name="theme-color" content="#176b3a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fleet Items"><link rel="apple-touch-icon" sizes="180x180" href="https://lh3.googleusercontent.com/d/15khUq7xAhoImmVhxYCRnNc1GN7rJaY0b=w180"><link rel="icon" type="image/png" sizes="192x192" href="https://lh3.googleusercontent.com/d/1WPgdQWBDtTU3WdjGHYq4hOpP4sDri6ur=w192">
-<style>html,body{overflow-anchor:none}input,textarea,select{font-size:16px}body{font-family:system-ui,sans-serif;margin:0;background:#f4f4f2;color:#1c1c1a}main{max-width:760px;margin:auto;padding:18px 14px 110px}h1{font-size:24px;margin:4px 0}h2{margin:26px 0 10px;font-size:18px}.sub,.meta{color:#666;font-size:14px}.item{background:#fff;border:1px solid #ddd;border-radius:12px;padding:13px;margin:10px 0}.title{font-weight:700}.stale{color:#b00020;font-weight:700}textarea{box-sizing:border-box;width:100%;margin-top:10px;font:inherit;padding:11px;border:1px solid #aaa;border-radius:9px}footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ccc;padding:12px}footer div{max-width:760px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:center}button{font:inherit;font-weight:700;padding:13px 20px;border:0;border-radius:10px;background:#176b3a;color:#fff}button:disabled{opacity:.45}.notsent{display:none;margin-top:6px;color:#8a5a00;background:#fff3cd;border:1px solid #d9a400;border-radius:8px;padding:7px 10px;font-weight:700;font-size:14px}textarea.unsent{border:2px solid #d9a400;background:#fffdf3}#unsentStatus{display:none;background:#fff3cd;border:2px solid #d9a400;border-radius:10px;padding:12px;margin:12px 0;font-weight:700}#clearTyped{margin-left:10px;padding:8px 12px;background:#fff;color:#8a5a00;border:2px solid #d9a400}#done{display:none;background:#e7f4ec;border:1px solid #176b3a;border-radius:10px;padding:12px;margin:12px 0}.bulkHead{margin:18px 0 0}.bulkToggle{width:100%;box-sizing:border-box;text-align:left;background:#fff;color:#176b3a;border:2px solid #176b3a;padding:13px 14px}.bulkTyped{color:#8a5a00}</style></head>
+<style>html,body{overflow-anchor:none}input,textarea,select{font-size:16px}body{font-family:system-ui,sans-serif;margin:0;background:#f4f4f2;color:#1c1c1a}main{max-width:760px;margin:auto;padding:18px 14px 110px}h1{font-size:24px;margin:4px 0}h2{margin:26px 0 10px;font-size:18px}.sub,.meta{color:#666;font-size:14px}.item{background:#fff;border:1px solid #ddd;border-radius:12px;padding:13px;margin:10px 0}.title{font-weight:700}.stale{color:#b00020;font-weight:700}textarea{box-sizing:border-box;width:100%;margin-top:10px;font:inherit;padding:11px;border:1px solid #aaa;border-radius:9px}footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ccc;padding:12px}footer div{max-width:760px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:center}button{font:inherit;font-weight:700;padding:13px 20px;border:0;border-radius:10px;background:#176b3a;color:#fff}button:disabled{opacity:.45}.notsent{display:none;margin-top:6px;color:#8a5a00;background:#fff3cd;border:1px solid #d9a400;border-radius:8px;padding:7px 10px;font-weight:700;font-size:14px}textarea.unsent{border:2px solid #d9a400;background:#fffdf3}#unsentStatus{display:none;background:#fff3cd;border:2px solid #d9a400;border-radius:10px;padding:12px;margin:12px 0;font-weight:700}#clearTyped{margin-left:10px;padding:8px 12px;background:#fff;color:#8a5a00;border:2px solid #d9a400}#done{display:none;background:#e7f4ec;border:1px solid #176b3a;border-radius:10px;padding:12px;margin:12px 0}.bulkHead{margin:18px 0 0}.bulkToggle{width:100%;box-sizing:border-box;text-align:left;background:#fff;color:#176b3a;border:2px solid #176b3a;padding:13px 14px}.bulkTyped{color:#8a5a00}</style>
+<style>
+.actRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.actRow button{flex:1 1 30%;min-height:48px;padding:10px 8px;font-size:15px}
+.btnClose{background:#176b3a;color:#fff}
+.btnDispatch{background:#fff;color:#0b4f8a;border:2px solid #0b4f8a}
+.btnWarehouse{background:#fff;color:#7a3b00;border:2px solid #b96a00}
+.btnDone{background:#176b3a;color:#fff}
+.btnUndelegate{background:#fff;color:#555;border:2px solid #999}
+.actRow button[disabled]{opacity:.4}
+.actBadge{display:none;margin-top:8px;border-radius:8px;padding:8px 10px;font-weight:700;font-size:14px;background:#e8f0fe;border:1px solid #0b4f8a;color:#0b3560}
+.actBadge.done{background:#e7f4ec;border-color:#176b3a;color:#14532d}
+#actToast{display:none;position:fixed;left:12px;right:12px;bottom:86px;max-width:736px;margin:auto;background:#1c1c1a;color:#fff;border-radius:12px;padding:14px;z-index:50;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#actToast button{margin-left:12px;padding:9px 14px;background:#fff;color:#1c1c1a}
+</style>
+</head>
 <body><main><h1>Fleet open items</h1><div class="sub" id="who"></div><div class="sub" id="summary">Loading live list…</div><div style="margin:14px 0"><div style="display:flex;gap:10px"><button id="lookupBtn" type="button" style="flex:1;box-sizing:border-box;height:48px;background:#fff;color:#176b3a;border:2px solid #176b3a;padding:9px 14px">Unit lookup</button><button id="newBtn" type="button" style="flex:1;box-sizing:border-box;height:48px;background:#fff;color:#176b3a;border:2px solid #176b3a;padding:9px 14px">Report problem</button></div><div id="lookup" style="display:none;margin-top:10px"><div style="display:flex;gap:10px"><input id="lookupUnit" inputmode="text" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Unit number, e.g. 525" style="box-sizing:border-box;flex:1;min-width:0;height:48px;font:inherit;padding:11px;border:1px solid #aaa;border-radius:9px"><button id="lookupGo" type="button" style="box-sizing:border-box;height:48px;padding:11px 16px">Look up</button><button id="lookupReset" type="button" style="box-sizing:border-box;height:48px;padding:11px 16px;background:#fff;color:#176b3a;border:2px solid #176b3a">Reset</button></div><div id="lookupOut" style="margin-top:10px"></div></div><div id="newProb" style="display:none;margin-top:10px;background:#fff;border:1px solid #ddd;border-radius:12px;padding:13px"><input id="newUnit" placeholder="Unit number, e.g. 561" autocomplete="off" style="box-sizing:border-box;width:100%;height:48px;font:inherit;padding:11px;border:1px solid #aaa;border-radius:9px"><textarea id="newProblem" rows="3" placeholder="What&#39;s the problem? Plain English is fine — like a WhatsApp message."></textarea><select id="newStatus" style="box-sizing:border-box;width:100%;margin-top:10px;font:inherit;padding:11px;border:1px solid #aaa;border-radius:9px;background:#fff"><option value="">Van status (optional)</option><option>Good (can be used)</option><option>Soft sideline (minor, safety unaffected)</option><option>Sideline (grounded, do not use)</option><option>Unknown — confirm</option></select><button id="newSubmit" type="button" style="margin-top:12px;width:100%;box-sizing:border-box;height:48px">Add problem</button><div id="newDone" style="display:none;margin-top:10px;background:#e7f4ec;border:1px solid #176b3a;border-radius:10px;padding:12px"></div></div></div><div style="background:#e7f4ec;border:1px solid #176b3a;border-radius:10px;padding:12px;margin:12px 0">Updating as <strong>Conrad Hill</strong>. You can close soft sideline items and oil changes. Hard sideline items can only be closed by a mechanic — updates on those are welcome, closing needs Robert or Kevin.</div><div id="done"></div><div id="unsentStatus" role="alert"><span id="unsentText"></span><button id="clearTyped" type="button">Clear typed updates</button></div><div id="queueStatus" style="display:none;background:#fff8e1;border:1px solid #d9a400;border-radius:10px;padding:12px;margin:12px 0"></div><div id="list"></div></main>
 <footer><div><span><button id="refresh" type="button" style="background:#fff;color:#176b3a;border:2px solid #176b3a;margin-right:8px">Refresh</button><button id="submit" disabled style="background:#fff;color:#176b3a;border:2px solid #176b3a">Submit 0/0</button></span></div></footer>
 <script>
@@ -300,4 +315,200 @@ document.getElementById('refresh').onclick=()=>{const n=(window.__fleetUnsentCou
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 setInterval(()=>{const any=[...document.querySelectorAll('textarea')].some(b=>b.value.trim())||document.getElementById('newUnit').value.trim()||document.getElementById('lookupUnit').value.trim()||(document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||loadQueue().length;if(!any&&!document.hidden)location.reload();},300000);/*fleet-auto-refresh*/
 showQueue();if(navigator.onLine&&loadQueue().length)setTimeout(()=>flushQueue(),500);
-</script></body></html>
+</script>
+<script>
+/* 1-click actions 2026-12-30 (Kelly approved). Structured form submission:
+   notes prefix [FLEET-ACTION v1 action=... idem=... ts=...] typed-note.
+   Applier folds into Delegated tab / closes rows, closing authority enforced. */
+(function(){
+ const ME=(typeof person!=='undefined')?person:'Unknown';
+ const MECHANIC=['Robert Potts','Kevin Patton'].includes(ME);
+ const CONFIRMER=['Neil Grayston','Conrad Hill'].includes(ME);
+ if(!MECHANIC&&!CONFIRMER)return;
+ const SKEY='fleet-action-state-v1',QKEY='fleet-action-queue-v1';
+ const FORM='https://docs.google.com/forms/d/e/1FAIpQLSeLjhleMqraATGIvYQZBoHWMUFG791ZXSxzl37x_-Hqnb31rw/formResponse';
+ let delegated={}; // unit|issue -> {to,by,date,note}
+ function load(k,d){try{return JSON.parse(localStorage.getItem(k)||JSON.stringify(d))}catch(e){return d}}
+ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+ function esc2(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+ function keyOf(ta){return ta.dataset.unit+'|'+ta.dataset.issue}
+ const toast=document.createElement('div');toast.id='actToast';document.body.appendChild(toast);
+ let toastTimer=null;
+ function showToast(msg,undoFn){
+  toast.innerHTML=esc2(msg)+(undoFn?' <button type="button" id="actUndo">Undo</button>':'');
+  toast.style.display='block';
+  const u=document.getElementById('actUndo');
+  if(u)u.onclick=()=>{undoFn();toast.style.display='none'};
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{toast.style.display='none'},10000);
+ }
+ function formVan(v){v=String(v||'').toLowerCase();return v.includes('soft')?'Soft Sideline (minor, safe to drive)':v.includes('sideline')?'Sideline (grounded, do not use)':'Good'}
+ const SHOPS=['Legacy','Aaras','Integra Tire',"Shane's",'CAR',"Den's Autobody",'Alberni Automatic','Ocean Track Auto','Bumper to Bumper','Jiffy Lube','Cowichan Auto','Sunshine Mountain Ford','Roadrunner Auto Glass','Georgia Straight Towing','Lordco','Mack','Mid Island Towing','AB Alternators','Laird Wheaton GM','Steve Marshall Ford','Fountain Tire','CTS (Comox)','Other / not sent to shop'];
+ function formShop(s){s=String(s||'').trim();if(s==='CTS')return 'CTS (Comox)';const h=SHOPS.find(x=>x.toLowerCase()===s.toLowerCase());return h||'Other / not sent to shop'}
+ async function postAction(it){
+  const notes='[FLEET-ACTION v1 action='+it.action+' idem='+it.idem+' ts='+it.ts+' van_at_tap='+String(it.van||'').replace(/\s+/g,'_')+']'+(it.note?' '+it.note:'');
+  const fields={'entry.1541208139':it.person,'entry.705133807':it.unit,'entry.1524268985':it.issue,'entry.988634117':'Other','entry.600746024':formVan(it.van),'entry.776779809':formShop(it.shop),'entry.737226003':notes};
+  await fetch(FORM,{method:'POST',mode:'no-cors',body:new URLSearchParams(fields)});
+ }
+ let flushing=false;
+ async function flush(){
+  if(flushing||!navigator.onLine)return;flushing=true;
+  try{
+   while(true){
+    const q=load(QKEY,[]);if(!q.length)break;
+    const it=q[0];
+    try{await postAction(it)}catch(e){break}
+    save(QKEY,load(QKEY,[]).filter(x=>x.idem!==it.idem));
+    await new Promise(r=>setTimeout(r,350));
+   }
+  }finally{flushing=false}
+ }
+ window.addEventListener('online',flush);setInterval(flush,30000);
+ function submit(ta,action,note){
+  const ts=new Date().toISOString();
+  const minute=ts.slice(0,16);
+  const idem=(ME+'|'+ta.dataset.unit+'|'+ta.dataset.issue+'|'+action+'|'+minute).replace(/[^A-Za-z0-9|._-]/g,'_').slice(0,180);
+  const it={action:action,person:ME,unit:ta.dataset.unit,issue:ta.dataset.issue,shop:ta.dataset.shop||'',van:ta.dataset.van||'',note:note||'',ts:ts,idem:idem};
+  const q=load(QKEY,[]);
+  if(!q.some(x=>x.idem===idem)){q.push(it);save(QKEY,q)}
+  flush();return it;
+ }
+ function isHard(ta){return /sideline \(grounded/i.test(ta.dataset.van||'')}
+ function isSoftOrOil(ta){return /soft sideline/i.test(ta.dataset.van||'')||/oil/i.test(ta.dataset.issue||'')}
+ function badgeFor(card){
+  let b=card.querySelector('.actBadge');
+  if(!b){b=document.createElement('div');b.className='actBadge';card.appendChild(b)}
+  return b;
+ }
+ function currentState(ta){
+  const local=load(SKEY,{})[keyOf(ta)];
+  if(local)return local;
+  const d=delegated[keyOf(ta)];
+  if(d)return {action:d.to==='Warehouse'?'delegate_warehouse':'delegate_dispatch',person:d.by,ts:d.date,server:true};
+  return null;
+ }
+ function paint(ta){
+  const card=ta.closest('.item');if(!card)return;
+  const a=currentState(ta),b=badgeFor(card);
+  if(!a){b.style.display='none';b.textContent='';return}
+  b.style.display='block';
+  b.className='actBadge'+((a.action==='log_close'||a.action==='confirmed_done')?' done':'');
+  const label={'log_close':'✓ Log & Close sent','delegate_dispatch':'➜ Delegated: Dispatch','delegate_warehouse':'➜ Delegated: Warehouse (Target of Opportunity)','confirmed_done':'✓ Confirmed Done sent','undelegate':'Delegation removed'}[a.action]||a.action;
+  let when='';try{when=new Date(a.ts).toLocaleString()}catch(e){when=a.ts||''}
+  b.textContent=label+' — '+(a.person||'')+(when?', '+when:'');
+ }
+ function paintAll(){document.querySelectorAll('textarea[data-unit]').forEach(paint);relocate()}
+ function doAction(ta,action){
+  const k=keyOf(ta),prev=load(SKEY,{})[k]||null,prevDelegated=delegated[k]||null;
+  const note=ta.value.trim();
+  const it=submit(ta,action,note);
+  const s=load(SKEY,{});s[k]={action:action,person:ME,ts:it.ts,idem:it.idem};save(SKEY,s);
+  if(action==='delegate_dispatch')delegated[k]={to:'Dispatch',by:ME,date:it.ts,note:note};
+  if(action==='delegate_warehouse')delegated[k]={to:'Warehouse',by:ME,date:it.ts,note:note};
+  if(action==='undelegate'||action==='log_close'||action==='confirmed_done')delete delegated[k];
+  if(note){ta.value='';ta.dispatchEvent(new Event('input',{bubbles:true}))}
+  paintAll();
+  const undoAction={'log_close':'undo_close','confirmed_done':'undo_close','delegate_dispatch':'undelegate','delegate_warehouse':'undelegate','undelegate':prevDelegated?(prevDelegated.to==='Warehouse'?'delegate_warehouse':'delegate_dispatch'):null}[action];
+  showToast('Unit '+ta.dataset.unit+' — '+action.replace(/_/g,' ')+' sent',undoAction?()=>{
+   // remove queued original if unsent, else submit inverse action
+   const q=load(QKEY,[]);
+   if(q.some(x=>x.idem===it.idem))save(QKEY,q.filter(x=>x.idem!==it.idem));
+   else submit(ta,undoAction,'Undo of '+action);
+   const s2=load(SKEY,{});if(prev)s2[k]=prev;else delete s2[k];save(SKEY,s2);
+   if(prevDelegated)delegated[k]=prevDelegated;else delete delegated[k];
+   paintAll();
+  }:null);
+ }
+ function decorate(ta){
+  if(ta.dataset.actDecorated)return;ta.dataset.actDecorated='1';
+  const card=ta.closest('.item');if(!card)return;
+  const row=document.createElement('div');row.className='actRow';
+  function mk(label,cls,fn,disabled,title){
+   const b=document.createElement('button');b.type='button';b.textContent=label;b.className=cls;
+   if(disabled){b.disabled=true;b.title=title||''}
+   b.onclick=fn;row.appendChild(b);return b;
+  }
+  if(MECHANIC){
+   mk('Log & Close','btnClose',()=>{
+    const typed=ta.value.trim();
+    if(confirm('Log & Close Unit '+ta.dataset.unit+'?\n\n'+ta.dataset.issue+'\n\nThis logs it'+(typed?' with your typed note':'')+' and closes this item only. It does not certify the van Good.'))doAction(ta,'log_close');
+   });
+   mk('Delegate: Dispatch','btnDispatch',()=>doAction(ta,'delegate_dispatch'));
+   mk('Delegate: Warehouse','btnWarehouse',()=>doAction(ta,'delegate_warehouse'));
+   mk('Undelegate','btnUndelegate',()=>doAction(ta,'undelegate'));
+  }
+  if(CONFIRMER){
+   const hard=isHard(ta),ok=isSoftOrOil(ta)&&!hard;
+   mk('Confirmed Done','btnDone',()=>{
+    if(confirm('Confirmed Done — Unit '+ta.dataset.unit+'?\n\n'+ta.dataset.issue+'\n\nOnly confirm if the oil change / repair is actually done.'))doAction(ta,'confirmed_done');
+   },!ok,hard?'Hard sideline: mechanic (Robert/Kevin) must close':'');
+   mk('Undelegate','btnUndelegate',()=>{
+    const d=delegated[keyOf(ta)];
+    // Neil/Conrad undelegate own sections only: Dispatch=Neil, Warehouse=Conrad; both may undelegate if section unknown locally
+    if(d&&((ME==='Neil Grayston'&&d.to==='Warehouse')||(ME==='Conrad Hill'&&d.to==='Dispatch'))){alert('This is delegated to '+d.to+'. Undelegate is for that section, or ask Robert/Kevin.');return}
+    doAction(ta,'undelegate');
+   });
+   if(hard){const n=document.createElement('div');n.className='meta';n.style.marginTop='6px';n.textContent='Hard sideline — Confirmed Done disabled. Closing needs Robert or Kevin; type an update instead.';card.appendChild(n)}
+  }
+  ta.insertAdjacentElement('afterend',row);
+  paint(ta);
+ }
+ function relocate(){
+  const list=document.getElementById('list');if(!list)return;
+  const cards=[...list.querySelectorAll('textarea[data-unit]')].map(ta=>ta.closest('.item')).filter(Boolean);
+  const seen=new Set(),delegatedCards=[];
+  cards.forEach(card=>{
+   const ta=card.querySelector('textarea[data-unit]');const k=keyOf(ta);
+   if(seen.has(k))return;seen.add(k);
+   if(delegated[k]&&card.parentElement.id!=='delegatedBody')delegatedCards.push(card);
+  });
+  let head=document.getElementById('delegatedHead'),body=document.getElementById('delegatedBody');
+  const totalDelegated=Object.keys(delegated).length;
+  if(!totalDelegated){if(head)head.style.display='none';if(body)body.style.display='none';return}
+  if(!head){
+   head=document.createElement('h2');head.id='delegatedHead';head.className='bulkHead';
+   head.innerHTML='<button type="button" class="bulkToggle" id="delegatedToggle" aria-expanded="false"><span class="bulkArrow">▸</span> Delegated (<span id="delegatedCount">0</span>)</button>';
+   body=document.createElement('div');body.id='delegatedBody';body.className='bulkBody';body.style.display='none';
+   list.insertBefore(body,list.firstChild);list.insertBefore(head,body);
+   head.querySelector('#delegatedToggle').onclick=function(){
+    const open=body.style.display==='none';body.style.display=open?'block':'none';
+    this.setAttribute('aria-expanded',open?'true':'false');
+    this.querySelector('.bulkArrow').textContent=open?'▾':'▸';
+   };
+  }
+  head.style.display='';body.style.display=body.style.display||'none';
+  delegatedCards.forEach(c=>body.appendChild(c));
+  const inBody=body.querySelectorAll('.item').length;
+  const cnt=document.getElementById('delegatedCount');if(cnt)cnt.textContent=inBody;
+ }
+ function scan(){document.querySelectorAll('textarea[data-unit]').forEach(decorate);relocate()}
+ new MutationObserver(()=>{scan()}).observe(document.getElementById('list')||document.body,{childList:true,subtree:false});
+ const lo=document.getElementById('lookupOut');
+ if(lo)new MutationObserver(scan).observe(lo,{childList:true,subtree:true});
+ function loadDelegated(){
+  if(typeof SHEET_ID==='undefined')return;
+  fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&sheet='+encodeURIComponent('Delegated')+'&headers=1')
+   .then(r=>r.text()).then(t=>{
+    const j=JSON.parse(t.substring(t.indexOf('{'),t.lastIndexOf('}')+1));
+    const rows=(j.table.rows||[]).map(r=>r.c.map(c=>c?(c.f||c.v||''):'' ));
+    const next={};
+    rows.forEach(r=>{
+     if(!r[0]||!r[1])return;
+     if(String(r[6]||'active').toLowerCase()!=='active')return;
+     next[r[0]+'|'+r[1]]={to:r[2],by:r[3],date:r[4],note:r[5]};
+    });
+    // keep local unsent delegations visible
+    const local=load(SKEY,{});
+    Object.keys(local).forEach(k=>{
+     const a=local[k];
+     if(a.action==='delegate_dispatch')next[k]={to:'Dispatch',by:a.person,date:a.ts,note:''};
+     if(a.action==='delegate_warehouse')next[k]={to:'Warehouse',by:a.person,date:a.ts,note:''};
+     if(a.action==='undelegate'||a.action==='log_close'||a.action==='confirmed_done')delete next[k];
+    });
+    delegated=next;scan();paintAll();
+   }).catch(()=>{});
+ }
+ scan();loadDelegated();flush();
+ setInterval(()=>{scan()},2000);
+})();
+</script>
+</body></html>
