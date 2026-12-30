@@ -39,7 +39,7 @@ function isTpms(r){const issue=String(r[4]||'').trim();const g=groupOf(r[7]);
  if(!/\b(tpms|tire pressure|tyre pressure|tire sensor|tyre sensor|tire monitoring|tyre monitoring)\b/i.test(issue))return false;
  if(escalated)return false;
  return !/\b(traction|stabilitrak|abs|brake|brakes|engine|airbag|coolant|oil|washer|geotab|door|mirror|seat|windshield|tread|alignment|suspension|steering|transmission|battery|alternator|headlight|tail light|camera)\b/i.test(issue)}
-let softOpen=false,tpmsOpen=false;
+let softOpen=true,tpmsOpen=false;/* Neil/Conrad: actionable Soft open; hard/unknown collapsed */
 function bulkOpenState(){try{return JSON.parse(sessionStorage.getItem('fleet-bulk-open')||'{}')}catch(e){return{}}}
 function setBulkOpen(key,open){if(key==='soft'||key==='tpms'){if(key==='soft')softOpen=!!open;else tpmsOpen=!!open}else{const state=bulkOpenState();state[key]=!!open;try{sessionStorage.setItem('fleet-bulk-open',JSON.stringify(state))}catch(e){}}const body=document.querySelector('[data-bulk-body="'+key+'"]'),btn=document.querySelector('[data-bulk-toggle="'+key+'"]');if(!body||!btn)return;body.style.display=open?'block':'none';btn.setAttribute('aria-expanded',open?'true':'false');const arrow=btn.querySelector('.bulkArrow');if(arrow)arrow.textContent=open?'▾':'▸'}
 function render(rows,live){
@@ -55,8 +55,6 @@ function render(rows,live){
   return '<section class="item"><div class="title">Unit '+esc(r[0])+(g==='Good / Unknown — confirm'||bulkKey==='tpms'?' ['+esc(mainStatusLabel(r))+'] - ':' — ')+esc(r[4])+'</div><div class="meta">'+esc(r[7]||'Unknown')+(r[5]?' · Shop: '+esc(r[5]):'')+(r[1]?' · Last update: '+esc(r[1]):'')+(stale?' · <span class="stale">stale &gt;7 days</span>':'')+(due?' · <strong>Due for check</strong>':'')+'</div><textarea rows="2" placeholder="Type update in plain English…" data-unit="'+esc(r[0])+'" data-issue="'+esc(r[4])+'" data-shop="'+esc(r[5]||'Other / not sent to shop')+'" data-van="'+vanValue(g)+'"'+(bulkKey?' data-bulk="'+bulkKey+'"':'')+'></textarea><div class="notsent">● NOT SENT — typed on this phone only. Tap Submit to send it.</div></section>'}
  let html='';
  const openState=bulkOpenState();
- if(groups['Sideline'].length){html+='<h2>Sideline — hard ('+groups['Sideline'].length+')</h2>';groups['Sideline'].forEach(r=>{html+=itemHtml(r,null)})}
- if(groups['Good / Unknown — confirm'].length){html+='<h2>Good / Unknown — confirm ('+groups['Good / Unknown — confirm'].length+')</h2>';groups['Good / Unknown — confirm'].forEach(r=>{html+=itemHtml(r,null)})}
  if(groups['Soft Sideline'].length){const open=softOpen;
   html+='<h2 class="bulkHead"><button type="button" class="bulkToggle" data-bulk-toggle="soft" aria-expanded="'+(open?'true':'false')+'"><span class="bulkArrow">'+(open?'▾':'▸')+'</span> Soft Sideline ('+groups['Soft Sideline'].length+') <span class="bulkTyped" data-bulk-typed="soft"></span></button></h2>';
   html+='<div class="bulkBody" data-bulk-body="soft" style="display:'+(open?'block':'none')+'">';
@@ -73,6 +71,14 @@ function render(rows,live){
   html+='<h2 class="bulkHead"><button type="button" class="bulkToggle" data-bulk-toggle="'+key+'" aria-expanded="'+(open?'true':'false')+'"><span class="bulkArrow">'+(open?'▾':'▸')+'</span> '+bulkLabels[key]+' ('+bulk[key].length+') <span class="bulkTyped" data-bulk-typed="'+key+'"></span></button></h2>';
   html+='<div class="bulkBody" data-bulk-body="'+key+'" style="display:'+(open?'block':'none')+'">';
   bulk[key].forEach(r=>{html+=itemHtml(r,key)});
+  html+='</div>';
+ }
+ const groupSections=[['hard','Sideline — hard',groups['Sideline']],['unknown','Good / Unknown — confirm',groups['Good / Unknown — confirm']]];
+ for(const [key,label,items] of groupSections){
+  if(!items.length)continue;const open=!!openState[key];
+  html+='<h2 class="bulkHead"><button type="button" class="bulkToggle" data-bulk-toggle="'+key+'" aria-expanded="'+(open?'true':'false')+'"><span class="bulkArrow">'+(open?'▾':'▸')+'</span> '+label+' ('+items.length+') <span class="bulkTyped" data-bulk-typed="'+key+'"></span></button></h2>';
+  html+='<div class="bulkBody" data-bulk-body="'+key+'" style="display:'+(open?'block':'none')+'">';
+  items.forEach(r=>{html+=itemHtml(r,key)});
   html+='</div>';
  }
  document.getElementById('list').innerHTML=html;
