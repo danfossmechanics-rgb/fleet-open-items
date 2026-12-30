@@ -389,6 +389,17 @@ showQueue();if(navigator.onLine&&loadQueue().length)setTimeout(()=>flushQueue(),
  function paint(ta){
   const card=ta.closest('.item');if(!card)return;
   const a=currentState(ta),b=badgeFor(card);
+  const d=delegated[keyOf(ta)]||(a&&a.action==='delegate_dispatch'?{to:'Dispatch'}:a&&a.action==='delegate_warehouse'?{to:'Warehouse'}:null);
+  card.querySelectorAll('button[data-section]').forEach(btn=>{
+   const sec=btn.dataset.section,active=d&&d.to===sec;
+   btn.textContent=(active?'Undelegate: ':'Delegate: ')+sec;
+   btn.classList.toggle('btnUndelegate',!!active);
+   if(CONFIRMER){
+    const own=(ME==='Neil Grayston'&&sec==='Dispatch')||(ME==='Conrad Hill'&&sec==='Warehouse');
+    btn.disabled=!(active&&own);
+    btn.title=active&&!own?('Delegated to '+sec+' — undelegate is for that section, or ask Robert/Kevin'):!d?'Not delegated — Robert/Kevin delegate items':'';
+   }else{btn.disabled=false;btn.title=active?'Tap to undelegate':'Tap to delegate to '+sec}
+  });
   if(!a){b.style.display='none';b.textContent='';return}
   b.style.display='block';
   b.className='actBadge'+((a.action==='log_close'||a.action==='confirmed_done')?' done':'');
@@ -432,20 +443,23 @@ showQueue();if(navigator.onLine&&loadQueue().length)setTimeout(()=>flushQueue(),
     const typed=ta.value.trim();
     if(confirm('Log & Close Unit '+ta.dataset.unit+'?\n\n'+ta.dataset.issue+'\n\nThis logs it'+(typed?' with your typed note':'')+' and closes this item only. It does not certify the van Good.'))doAction(ta,'log_close');
    });
-   mk('Delegate: Dispatch','btnDispatch',()=>doAction(ta,'delegate_dispatch'));
-   mk('Delegate: Warehouse','btnWarehouse',()=>doAction(ta,'delegate_warehouse'));
-   mk('Undelegate','btnUndelegate',()=>doAction(ta,'undelegate'));
+   ['Dispatch','Warehouse'].forEach(sec=>{
+    const b=mk('Delegate: '+sec,sec==='Dispatch'?'btnDispatch':'btnWarehouse',()=>{
+     const d=delegated[keyOf(ta)];
+     doAction(ta,d&&d.to===sec?'undelegate':sec==='Dispatch'?'delegate_dispatch':'delegate_warehouse');
+    });b.dataset.section=sec;
+   });
   }
   if(CONFIRMER){
    const hard=isHard(ta),ok=isSoftOrOil(ta)&&!hard;
    mk('Confirmed Done','btnDone',()=>{
     if(confirm('Confirmed Done — Unit '+ta.dataset.unit+'?\n\n'+ta.dataset.issue+'\n\nOnly confirm if the oil change / repair is actually done.'))doAction(ta,'confirmed_done');
    },!ok,hard?'Hard sideline: mechanic (Robert/Kevin) must close':'');
-   mk('Undelegate','btnUndelegate',()=>{
-    const d=delegated[keyOf(ta)];
-    // Neil/Conrad undelegate own sections only: Dispatch=Neil, Warehouse=Conrad; both may undelegate if section unknown locally
-    if(d&&((ME==='Neil Grayston'&&d.to==='Warehouse')||(ME==='Conrad Hill'&&d.to==='Dispatch'))){alert('This is delegated to '+d.to+'. Undelegate is for that section, or ask Robert/Kevin.');return}
-    doAction(ta,'undelegate');
+   ['Dispatch','Warehouse'].forEach(sec=>{
+    const b=mk('Delegate: '+sec,sec==='Dispatch'?'btnDispatch':'btnWarehouse',()=>{
+     const d=delegated[keyOf(ta)];
+     if(d&&d.to===sec)doAction(ta,'undelegate');
+    },true,'Not delegated');b.dataset.section=sec;
    });
    if(hard){const n=document.createElement('div');n.className='meta';n.style.marginTop='6px';n.textContent='Hard sideline — Confirmed Done disabled. Closing needs Robert or Kevin; type an update instead.';card.appendChild(n)}
   }
@@ -493,7 +507,7 @@ showQueue();if(navigator.onLine&&loadQueue().length)setTimeout(()=>flushQueue(),
     const next={};
     rows.forEach(r=>{
      if(!r[0]||!r[1])return;
-     if(String(r[6]||'active').toLowerCase()!=='active')return;
+     if(!['active','delegated'].includes(String(r[6]||'active').toLowerCase()))return;
      next[r[0]+'|'+r[1]]={to:r[2],by:r[3],date:r[4],note:r[5]};
     });
     // keep local unsent delegations visible
