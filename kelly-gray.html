@@ -177,11 +177,11 @@ function bind(){
   btn.disabled=true;btn.textContent='Sending…';
   const r=await flushQueue();
   const sentSet=new Set(r.sentKeys||[]);
-  list.forEach(b=>{if(sentSet.has('update|'+b.dataset.unit+'|'+b.dataset.issue))b.value=''});
+  boxes.forEach(b=>{if(sentSet.has('update|'+b.dataset.unit+'|'+b.dataset.issue))b.value=''}); /* clear lookup+main duplicates */
   const d=document.getElementById('done');d.style.display='block';
   d.textContent=r.remaining?('Saved on this phone — '+r.remaining+' queued, will send automatically when connection returns.'):
    ('Sent '+r.sent+' update'+(r.sent===1?'':'s')+'. Refreshing…');
-  update();window.scrollTo({top:0,behavior:'smooth'});
+  update();const lk=document.getElementById('lookup');if(lk&&lk.style.display!=='none'&&document.getElementById('lookupOut').innerHTML){d.scrollIntoView({behavior:'smooth',block:'center'})}else{window.scrollTo({top:0,behavior:'smooth'})}
  };
 }
 fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&sheet='+encodeURIComponent('Open Issues')+'&headers=1')
@@ -259,6 +259,19 @@ function fetchLocation(u){
 const REGI={"52": "1Ssk5T0XkB9nWS9xKpEitCxXJbvbJfMW7", "59": "1LKTkxrExaYX_aNwn8Jf5Hi0LBt-p5h6K", "60": "1mbZiWtSvRvhMn1TINQ2Tlc4a1gZ72aU4", "63": "1uSa1pMf7tdN3oCsKECoVyRIPtg8pop4D", "66": "1aoeasfRHgYqX976weVuDtcTw3tBaRCoB", "75": "1uWP5wg9yCtSzoQAHRIHYvW70Q0JGEdLp", "201": "1VE1sr7siJmecSEApZ2DpxKpKG-L6rHAj", "202": "1d-cG2VEdtOyXjfTdo5JJSmYUaokHJHdM", "206": "1ZhFrgMbOgUhWuFHIyTBnAiasjlO5X14x", "211": "1rtqiSDsr3MeDBF27CDVAqVpbBqy25LoJ", "212": "1ILDRgCFdzwDQMzhtWTEQcdqJaqjej6mq", "219": "1VYk3F5eM_iuhLXJGFPz9yOh2DBbgFA8F", "220": "1si4_5owtZS7c4MYJP7-Yy2cwWS5CG0pd", "233": "1mTUWb6XIHYJfksvwTseJJIZBckYtzGzl", "502": "1zzxL0GXMzqJIxWouaKyeiMPt7oe4hG1_", "504": "1wxhkfh93uvc9pkIFOXZyOQ-VblgXP70K", "505": "1cdE_olAYXr4BTP4rgqCTBRtdtDcSu5tY", "506": "1u96gsEW3KOQyiJGJaj-1OsUXr4LdqADX", "507": "1B9lkEl_Ck8rRDHe0v1G7-lvhZPtVpty7", "508": "19NfFeHm_GpelpFtHe9554xgjDXZp4OBO", "509": "1GfyAjrLwtD4ZSJzryvyi3Yb42Mz2igUa", "510": "1-4mk6GzxRZ3_Dp7h4IAczUDS0FqpZNQ_", "511": "1lSlRQq7hc5KNk9Gs9zKTlkcj9CzOHQ5C", "512": "1o4aTpFYq6OYIJWg6gGBvS7ME_falmZtd", "513": "1uTlkbi8v_nxMERAOxEKsDVY9ODDcER1W", "514": "1vIGszDcRNxVKBA2y8mxbhgnGPNMA39-Z", "515": "15ZipQdUYfVlwqWnEVrh6OOuA1F_Q83-G", "516": "1VBibNLqDHTrLE54e_0M6FhlqdLu1IqOE", "518": "1IryFX15OIo54CO7lY1Ub_6Hp0RKumtYX", "519": "15p9Nuh9dJ1UfseOqPl5QyUFV7xs7qyY3", "521": "1SNCjRQJZr_UX9Y6XQ54nLNOQ81Y3-3AD", "530": "16zR8kP8dg-FYaTtr4E08efF7hQ0oksxk", "531": "1LhXXfotoVQaaYU3e0tKOYCnSG-ujSSYp", "532": "1r0bIz_lHkRwFjyso78yXl-CuA0RaPbMH", "533": "1Qdb5cEtWjMjqKseHZfzCteHZGKr-xT9d", "536": "1mmuu4raG2_xh0PJQOquU6s27vzk3-R5r", "537": "1IqnQjy9zEe7GIeFNjh49k3JTRBv6CSK0", "544": "1WnIczqF18_n8hbt15HdYV7SZ1-kWDSHt", "545": "1fc1OrbRq3T4b3PAzt0dbuJEeOFQbzD4Q", "551": "1HDO8mQy4h11CQzJ-hc-I4spxMLOUpCOO", "559": "1-EYcm4Rsa7mabeJ07q6hu4FN1LHGbMnC", "560": "1LAhQSvWiRydJKiOd1Z-8u80FKnhscVst", "562": "1T2nEL53cd6E6pezE1aCy7obMQ4YNvc_O", "563": "12_MTpqwAz5haVDxYBPDAMfiI5UeQ9UFs", "573": "1Y7NmZfFrin1vj0iQb2-DYju9ZZwwI-Cr", "575": "1U0P5BtGoWuF58OCQdPHmhFWam08ldaAw", "577": "14raSbGDFnLTk5eA4ABzh9te2aHY5hDmx", "582": "1pEEyzL0MvODNCbUy8XeW2Om1r0l_vgMG", "583": "1KMM7dXDAkKqRuOkE5omNq3d95a5ZxTNU", "586": "1nMT5a36DCtmC0qNgx5fAeSWTRJ-GS-1Z", "587": "1ij2bOcZIXhZEw0V8xqtQXFo3fw4oLrAc", "588": "1LUdbv68tL-SICYt_5D_ZllMb8f9J1Be_", "589": "1Z1AVLd0d5GCme4WQrAoVZdx0MRC-9-RK", "595": "14Tv5Wz2Jf8Cm_pVSgE8OgIwCwis6REGg", "596": "1WN5FGBL6sK_MrFJFV4a20FUCXdy-Ok2A", "597": "1gGd9IjzDXfrSgzImETzTS1nE5O5on1iA", "598": "1JVMu9pvi_m0V8LFrNmR4UQm60NlDgwoU", "600": "1ugZYHgiThawU7B1V_hi4Cs32B2-iFVVY", "601": "1qGPPdKMRFRuqKWRjauq2xQ6ZUGc4D0kH", "602": "1RYSAZYBBXqG0b1LNRHuh_3K3s4gWkKfh", "603": "1InVUZwYIf7TMO2X0-iNADdvMf43Y2g7d", "604": "1o-5yoJYSPwqEJ02vQfI8_toO0XaChcwL", "605": "1rsyi-mcYlkiAh2rwwn8EkDWEy53WAi8S", "606": "1VHJB-DiQ_oW70MEeK4Ok6AWaP0j0b9YW", "607": "1YmxdBZyp7vBo_3QzvatfRGHzKpBfFtVI", "608": "1ZQzeBRegJv-lDUlJqIAh3dqClg7QnhzH", "609": "1dSJwfCjsCrkQJvleDHFVRzIL6gWI6fp_", "610": "1_kCGGl40dAPrmynDLCzYxCBVgC6grJ8D", "611": "1AMym706gaGbkmB9O3DuVrZN5XgbTgnrQ", "612": "1sIzASasTfEoq2OUVhZDrrrlzkZW2aJif", "613": "1zjDfE9cSddgDCDdCHhRlv1ZVHDW-SuQn", "614": "1ll23tBTL76iKAMcOruY5VR9par9lGW1R"};
 function regiLine(u){const id=REGI[String(parseInt(u,10))];return id?'<div class="item" style="font-size:17px">\u{1F4C4} <a href="https://drive.google.com/file/d/'+id+'/view" target="_blank" rel="noopener">View registration (regi) — Unit '+esc(u)+'</a></div>':'<div class="item" style="font-size:17px">\u{1F4C4} Registration (regi): no copy on file for Unit '+esc(u)+' — ask dispatch/Kelly.</div>'}
 
+
+let INVCACHE=null;
+async function loadArchivedInvoices(u){
+ const el=document.getElementById('archInv');if(!el)return;
+ try{
+  if(!INVCACHE)INVCACHE=await fetch('invoices.json').then(r=>r.json());
+  const rows=INVCACHE[u]||INVCACHE[String(u).replace(/^0+(?=\d)/,'')]||[];
+  if(!rows.length){el.innerHTML='<div class="meta">Archived invoices (0)</div>';return}
+  el.innerHTML='<h2 class="bulkHead"><button type="button" class="bulkToggle" id="archInvToggle" aria-expanded="false"><span class="bulkArrow">▸</span> Archived invoices ('+rows.length+')</button></h2><div id="archInvBody" style="display:none">'+rows.map(r=>'<section class="item"><a href="https://drive.google.com/file/d/'+encodeURIComponent(r[4])+'/view?usp=sharing" target="_blank" rel="noopener">'+esc(r[0])+' · '+esc(r[1])+' · #'+esc(r[2])+(r[3]?' · $'+esc(r[3]):'')+'</a></section>').join('')+'</div>';
+  document.getElementById('archInvToggle').onclick=function(){const b=document.getElementById('archInvBody'),open=b.style.display==='none';b.style.display=open?'block':'none';this.setAttribute('aria-expanded',open?'true':'false');this.querySelector('.bulkArrow').textContent=open?'▾':'▸'};
+ }catch(e){el.innerHTML='<div class="meta">Archived invoices unavailable.</div>'}
+}
+
 async function doLookup(){
  const keepY=window.scrollY;
  const u=document.getElementById('lookupUnit').value.trim().toLowerCase().replace(/^unit\s*/,'').replace(/^#/, '');
@@ -273,14 +286,14 @@ async function doLookup(){
   let h='<div id="locLine" class="item" style="font-size:17px">\u{1F4CD} <b>Current location:</b> checking Geotab…</div>'+regiLine(u);
   // All open action items for this unit first, in the same card format as
   // the main board, so every defect can be updated in one place.
-  h+='<h2>Unit '+esc(u)+' — open action items ('+open.length+')</h2>';
+  h+='<div id="archInv"><div class="meta">Archived invoices…</div></div>';h+='<h2>Unit '+esc(u)+' — open action items ('+open.length+')</h2>';
   if(open.length){const today=new Date();today.setHours(0,0,0,0);
    h+=open.map(r=>{const g=groupOf(r[7]);const last=r[1]?new Date(r[1]):null;const stale=last&&(today-last)>7*86400000;const cd=checkDate(r[4]);const due=cd&&cd<=today;const snoozed=cd&&cd>today;
     return '<section class="item"><div class="title">Unit '+esc(r[0])+' — '+esc(r[4])+'</div><div class="meta">'+esc(r[7]||'Unknown')+(r[5]?' · Shop: '+esc(r[5]):'')+(r[1]?' · Last update: '+esc(r[1]):'')+(stale?' · <span class="stale">stale &gt;7 days</span>':'')+(due?' · <strong>Due for check</strong>':'')+(snoozed?' · snoozed until check date':'')+(isTpms(r)?' · TPMS':'')+'</div><textarea rows="2" placeholder="Type update in plain English…" data-unit="'+esc(r[0])+'" data-issue="'+esc(r[4])+'" data-shop="'+esc(r[5]||'Other / not sent to shop')+'" data-van="'+vanValue(g)+'"></textarea><div class="notsent">● NOT SENT — typed on this phone only. Tap Submit to send it.</div></section>'}).join('')}
   else h+='<div class="meta">No open items for this unit.</div>';
   h+='<h2>Unit '+esc(u)+' — service history ('+hist.length+' events)</h2>';
   h+=hist.length?hist.map(r=>'<section class="item"><div>'+esc(displayTextU(r[4],r[7],u,new Set(LOGCACHE.map(x=>(x[1]||'').trim()).filter(Boolean).map(x=>/^\d+$/.test(x)?normU(x):x))))+'</div><div class="meta">'+esc(r[0])+(r[2]?' · '+esc(r[2]):'')+(r[5]?' · '+esc(r[5]):'')+(r[6]?' · '+esc(r[6]):'')+'</div></section>').join(''):'<div class="meta">No service history found for this unit.</div>';
-  out.innerHTML=h;bind();window.scrollTo(0,keepY);fetchLocation(u);
+  out.innerHTML=h;bind();window.scrollTo(0,keepY);fetchLocation(u);loadArchivedInvoices(u);
  }catch(e){out.innerHTML='<div class="meta">Lookup failed — check connection and try again.</div>'}
 }
 document.getElementById('lookupGo').onclick=doLookup;

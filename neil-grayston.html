@@ -198,11 +198,11 @@ function bind(){
   btn.disabled=true;btn.textContent='Sending…';
   const r=await flushQueue();
   const sentSet=new Set(r.sentKeys||[]);
-  list.forEach(b=>{if(sentSet.has('update|'+b.dataset.unit+'|'+b.dataset.issue))b.value=''});
+  boxes.forEach(b=>{if(sentSet.has('update|'+b.dataset.unit+'|'+b.dataset.issue))b.value=''}); /* clear lookup+main duplicates */
   const d=document.getElementById('done');d.style.display='block';
   d.textContent=r.remaining?('Saved on this phone — '+r.remaining+' queued, will send automatically when connection returns.'):
    ('Sent '+r.sent+' update'+(r.sent===1?'':'s')+'. Refreshing…');
-  update();window.scrollTo({top:0,behavior:'smooth'});
+  update();const lk=document.getElementById('lookup');if(lk&&lk.style.display!=='none'&&document.getElementById('lookupOut').innerHTML){d.scrollIntoView({behavior:'smooth',block:'center'})}else{window.scrollTo({top:0,behavior:'smooth'})}
  };
 }
 fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&sheet='+encodeURIComponent('Open Issues')+'&headers=1')

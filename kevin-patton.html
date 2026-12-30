@@ -192,11 +192,11 @@ function bind(){
   btn.disabled=true;btn.textContent='Sending…';
   const r=await flushQueue();
   const sentSet=new Set(r.sentKeys||[]);
-  list.forEach(b=>{if(sentSet.has('update|'+b.dataset.unit+'|'+b.dataset.issue))b.value=''});
+  boxes.forEach(b=>{if(sentSet.has('update|'+b.dataset.unit+'|'+b.dataset.issue))b.value=''}); /* clear lookup+main duplicates */
   const d=document.getElementById('done');d.style.display='block';
   d.textContent=r.remaining?('Saved on this phone — '+r.remaining+' queued, will send automatically when connection returns.'):
    ('Sent '+r.sent+' update'+(r.sent===1?'':'s')+'. Refreshing…');
-  update();window.scrollTo({top:0,behavior:'smooth'});
+  update();const lk=document.getElementById('lookup');if(lk&&lk.style.display!=='none'&&document.getElementById('lookupOut').innerHTML){d.scrollIntoView({behavior:'smooth',block:'center'})}else{window.scrollTo({top:0,behavior:'smooth'})}
  };
 }
 fetch('https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&sheet='+encodeURIComponent('Open Issues')+'&headers=1')
@@ -269,6 +269,19 @@ function fetchLocation(u){
  }).catch(()=>{const e2=document.getElementById('locLine'); if(e2)e2.textContent='\u{1F4CD} Current location: could not reach Geotab.';});
 }
 
+
+let INVCACHE=null;
+async function loadArchivedInvoices(u){
+ const el=document.getElementById('archInv');if(!el)return;
+ try{
+  if(!INVCACHE)INVCACHE=await fetch('invoices.json').then(r=>r.json());
+  const rows=INVCACHE[u]||INVCACHE[String(u).replace(/^0+(?=\d)/,'')]||[];
+  if(!rows.length){el.innerHTML='<div class="meta">Archived invoices (0)</div>';return}
+  el.innerHTML='<h2 class="bulkHead"><button type="button" class="bulkToggle" id="archInvToggle" aria-expanded="false"><span class="bulkArrow">▸</span> Archived invoices ('+rows.length+')</button></h2><div id="archInvBody" style="display:none">'+rows.map(r=>'<section class="item"><a href="https://drive.google.com/file/d/'+encodeURIComponent(r[4])+'/view?usp=sharing" target="_blank" rel="noopener">'+esc(r[0])+' · '+esc(r[1])+' · #'+esc(r[2])+(r[3]?' · $'+esc(r[3]):'')+'</a></section>').join('')+'</div>';
+  document.getElementById('archInvToggle').onclick=function(){const b=document.getElementById('archInvBody'),open=b.style.display==='none';b.style.display=open?'block':'none';this.setAttribute('aria-expanded',open?'true':'false');this.querySelector('.bulkArrow').textContent=open?'▾':'▸'};
+ }catch(e){el.innerHTML='<div class="meta">Archived invoices unavailable.</div>'}
+}
+
 async function doLookup(){
  const keepY=window.scrollY;
  const u=document.getElementById('lookupUnit').value.trim().toLowerCase().replace(/^unit\s*/,'').replace(/^#/, '');
@@ -283,14 +296,14 @@ async function doLookup(){
   let h='<div id="locLine" class="item" style="font-size:17px">\u{1F4CD} <b>Current location:</b> checking Geotab…</div>';
   // All open action items for this unit first, in the same card format as
   // the main board, so every defect can be updated in one place.
-  h+='<h2>Unit '+esc(u)+' — open action items ('+open.length+')</h2>';
+  h+='<div id="archInv"><div class="meta">Archived invoices…</div></div>';h+='<h2>Unit '+esc(u)+' — open action items ('+open.length+')</h2>';
   if(open.length){const today=new Date();today.setHours(0,0,0,0);
    h+=open.map(r=>{const g=groupOf(r[7]);const last=r[1]?new Date(r[1]):null;const stale=last&&(today-last)>7*86400000;const cd=checkDate(r[4]);const due=cd&&cd<=today;const snoozed=cd&&cd>today;
     return '<section class="item"><div class="title">Unit '+esc(r[0])+' — '+esc(r[4])+'</div><div class="meta">'+esc(r[7]||'Unknown')+(r[5]?' · Shop: '+esc(r[5]):'')+(r[1]?' · Last update: '+esc(r[1]):'')+(stale?' · <span class="stale">stale &gt;7 days</span>':'')+(due?' · <strong>Due for check</strong>':'')+(snoozed?' · snoozed until check date':'')+(isTpms(r)?' · TPMS':'')+'</div><textarea rows="2" placeholder="Type update in plain English…" data-unit="'+esc(r[0])+'" data-issue="'+esc(r[4])+'" data-shop="'+esc(r[5]||'Other / not sent to shop')+'" data-van="'+vanValue(g)+'"></textarea><div class="notsent">● NOT SENT — typed on this phone only. Tap Submit to send it.</div></section>'}).join('')}
   else h+='<div class="meta">No open items for this unit.</div>';
   h+='<h2>Unit '+esc(u)+' — service history ('+hist.length+' events)</h2>';
   h+=hist.length?hist.map(r=>'<section class="item"><div>'+esc(displayTextU(r[4],r[7],u,new Set(LOGCACHE.map(x=>(x[1]||'').trim()).filter(Boolean).map(x=>/^\d+$/.test(x)?normU(x):x))))+'</div><div class="meta">'+esc(r[0])+(r[2]?' · '+esc(r[2]):'')+(r[5]?' · '+esc(r[5]):'')+(r[6]?' · '+esc(r[6]):'')+'</div></section>').join(''):'<div class="meta">No service history found for this unit.</div>';
-  out.innerHTML=h;bind();window.scrollTo(0,keepY);fetchLocation(u);
+  out.innerHTML=h;bind();window.scrollTo(0,keepY);fetchLocation(u);loadArchivedInvoices(u);
  }catch(e){out.innerHTML='<div class="meta">Lookup failed — check connection and try again.</div>'}
 }
 document.getElementById('lookupGo').onclick=doLookup;
